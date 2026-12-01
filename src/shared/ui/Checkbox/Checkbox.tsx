@@ -1,35 +1,33 @@
 'use client';
 import s from './Checkbox.module.scss';
-import { useState } from 'react';
+import { useId, type ChangeEventHandler, type ReactNode } from 'react';
 import { InputCircle } from '@/shared/ui/InputCircle/InputCircle';
 
 export type CheckboxProps = {
-  label?: string;
-  value: string;
+  checked: boolean;
+  onChange: ChangeEventHandler<HTMLInputElement>;
+  label?: ReactNode;
+  disabled?: boolean;
 };
 
-export const Checkbox = ({ label, value }: CheckboxProps) => {
-  const [checked, setChecked] = useState(false);
-  const [isDisabled, setDisabled] = useState(false);
-  const changeCheckedHandler = () => {
-    setChecked(!checked);
-  };
+export const Checkbox = ({ checked, onChange, label, disabled = false }: CheckboxProps) => {
+  const checkboxId = useId();
+
   return (
     <div className={s.checkboxWrapper}>
       <InputCircle>
         <input
-          id={value}
-          onChange={changeCheckedHandler}
-          disabled={isDisabled}
+          id={checkboxId}
+          onChange={onChange}
+          disabled={disabled}
           className={`${s.checkbox} ${checked ? s.checked : ''}`}
           type="checkbox"
           checked={checked}
-          value={value}
         />
       </InputCircle>
 
       {label && (
-        <label htmlFor={'checkboxId'} className={s.label}>
+        <label htmlFor={checkboxId} className={s.label}>
           {label}
         </label>
       )}
