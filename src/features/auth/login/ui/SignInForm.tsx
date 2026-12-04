@@ -153,9 +153,9 @@ export function SignInForm() {
           }}
         />
       </div>
-      <span className={styles.recovery} role="link" aria-disabled="true">
+      <Link className={styles.recovery} href={ROUTES.forgotPassword}>
         Forgot Password
-      </span>
+      </Link>
       <Button type="submit" fullWidth disabled={isPending}>
         {isPending ? 'Signing in…' : 'Sign In'}
       </Button>

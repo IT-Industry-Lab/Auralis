@@ -7,6 +7,7 @@ export const ROUTES = {
   statistics: '/statistics',
   favorites: '/favorites',
   signIn: '/sign-in',
+  forgotPassword: '/forgot-password',
 
   register: '/register',
   verifyEmail: '/verify-email',
