@@ -39,6 +39,15 @@
   line-height: var(--text-body-14-line-height);
 }
 
+.recovery:hover {
+  color: var(--color-light-100);
+}
+
+.recovery:focus-visible {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: 2px;
+}
+
 .form-error,
 .prompt {
   margin-top: 18px;
