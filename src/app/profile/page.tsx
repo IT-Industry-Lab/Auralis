@@ -1,8 +1,11 @@
-export default async function ProfilePage() {
-  return (
-    <main>
-      <h1>Профиль пользователя</h1>
-      <p>Здесь будут фотографии и информация о пользователе.</p>
-    </main>
-  );
+'use client';
+
+import dynamic from 'next/dynamic';
+
+const MyProfile = dynamic(() => import('@/_pages/my-profile').then((module) => module.MyProfile), {
+  ssr: false,
+});
+
+export default function ProfilePage() {
+  return <MyProfile />;
 }
