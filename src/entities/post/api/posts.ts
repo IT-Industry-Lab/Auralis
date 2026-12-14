@@ -1,0 +1,67 @@
+import { API_BASE_URL } from '@/shared/api';
+import { parsePost } from '../model/post';
+
+const postsUrl = `${API_BASE_URL}/posts`;
+export const profileLimit = 8;
+
+export class PostError extends Error {
+  constructor(readonly status: number) {
+    super(`Posts request failed (${status})`);
+  }
+}
+
+async function read(path: string, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(postsUrl + path, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    credentials: 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+  });
+  if (!response.ok) throw new PostError(response.status);
+  return response.json();
+}
+
+export async function getUserPosts(authorId: string, signal: AbortSignal) {
+  const data = await read(`/user/${encodeURIComponent(authorId)}?limit=${profileLimit}`, signal);
+  if (!data || typeof data !== 'object' || !('items' in data) || !Array.isArray(data.items)) {
+    throw new Error('Invalid posts response');
+  }
+  const posts = data.items.map(parsePost);
+  if (posts.some((post) => String(post.authorId) !== authorId))
+    throw new Error('Unexpected author');
+  return posts;
+}
+
+export async function getPost(id: number, signal: AbortSignal) {
+  const post = parsePost(await read(`/${id}`, signal));
+  if (post.id !== id) throw new Error('Unexpected post');
+  return post;
+}
+
+export type Publication = { photos: Blob[]; description: string };
+
+export async function publishPost({ photos, description }: Publication, token: string | null) {
+  if (!token) throw new PostError(401);
+  const body = new FormData();
+  photos.forEach((photo, i) => {
+    const ext = photo.type === 'image/png' ? 'png' : 'jpg';
+    body.append('files', photo, `photo-${i + 1}.${ext}`);
+  });
+  if (description) body.append('description', description);
+
+  const response = await fetch(postsUrl, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(120000),
+    body,
+  });
+  if (response.status !== 201) throw new PostError(response.status);
+  // A 201 confirms publication even if the response body cannot be used to update the list.
+  try {
+    return parsePost(await response.json());
+  } catch {
+    return null;
+  }
+}
