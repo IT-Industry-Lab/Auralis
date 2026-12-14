@@ -1,0 +1,147 @@
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 59px;
+  padding: 0 23px;
+  border-bottom: 1px solid var(--color-dark-100);
+}
+
+.header h2 {
+  margin: 0;
+  font-size: var(--text-h1-size);
+  font-weight: var(--text-h1-weight);
+  line-height: var(--text-h1-line-height);
+}
+
+.header button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.header button:focus-visible {
+  outline: 2px solid var(--color-accent-500);
+}
+
+.header button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 49fr) minmax(0, 48fr);
+}
+
+.photo {
+  position: relative;
+  background: var(--color-dark-700);
+  aspect-ratio: 490 / 504;
+  width: 100%;
+  align-self: center;
+}
+
+.photo img {
+  object-fit: contain;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+
+.author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.author span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-dark-100);
+}
+
+.form .description {
+  height: 120px;
+}
+
+.form small {
+  text-align: right;
+  color: var(--color-light-900);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-line-height);
+  margin-bottom: 16px;
+}
+
+.form p {
+  color: var(--color-danger-500);
+  margin: 0 0 16px;
+}
+
+.form .save {
+  align-self: flex-end;
+  margin-top: auto;
+  padding-inline: 14px;
+  font-weight: var(--text-h3-weight);
+}
+
+.prompt:modal {
+  width: min(486px, 94vw);
+}
+
+.confirmation {
+  padding: 30px 23px 36px;
+}
+
+.confirmation p {
+  margin: 0;
+  font-size: var(--text-body-16-size);
+  line-height: var(--text-body-16-line-height);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 24px;
+  margin-top: 30px;
+  font-weight: var(--text-h3-weight);
+}
+
+.actions button {
+  min-width: 96px;
+}
+
+@media (width <= 680px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .photo {
+    aspect-ratio: 4 / 3;
+    max-height: 32dvh;
+  }
+
+  .header {
+    padding: 0 16px;
+  }
+
+  .form {
+    padding: 16px;
+  }
+
+  .author {
+    margin-bottom: 12px;
+  }
+}

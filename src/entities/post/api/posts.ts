@@ -38,6 +38,22 @@ export async function getPost(id: number, signal: AbortSignal) {
   return post;
 }
 
+export async function updatePost(id: number, description: string | null, token: string | null) {
+  if (!token) throw new PostError(401);
+  const response = await fetch(`${postsUrl}/${id}`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify({ description }),
+  });
+  if (response.status !== 200) throw new PostError(response.status);
+  const post = parsePost(await response.json());
+  if (post.id !== id) throw new Error('Unexpected post');
+  return post;
+}
+
 export type Publication = { photos: Blob[]; description: string };
 
 export async function publishPost({ photos, description }: Publication, token: string | null) {

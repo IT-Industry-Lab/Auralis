@@ -77,7 +77,13 @@ function ProfileContent({ id, name, creating }: { id: string; name: string; crea
         ))}
       </div>
       {selectedPost && !creating && (
-        <PostViewer post={selectedPost} authorName={name} onClose={() => setSelectedId(null)} />
+        <PostViewer
+          key={selectedPost.id}
+          post={selectedPost}
+          viewerId={id}
+          authorName={name}
+          onClose={() => setSelectedId(null)}
+        />
       )}
       {creating && (
         <CreatePost
