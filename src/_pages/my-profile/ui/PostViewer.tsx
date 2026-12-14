@@ -1,23 +1,43 @@
 import Image from 'next/image';
 import { useState } from 'react';
 import { usePost, PostError, type Post } from '@/entities/post';
+import { getAccessToken } from '@/features/auth';
+import { EditPost } from '@/features/edit-post';
 import { Button } from '@/shared/ui/Button';
 import { Modal } from '@/shared/ui/Modal';
 import { PhotoCarousel } from '@/shared/ui/PhotoCarousel';
+import { PostActionsMenu } from './PostActionsMenu';
 import styles from './PostViewer.module.css';
 
 export function PostViewer({
   post,
+  viewerId,
   authorName,
   onClose,
 }: {
   post: Post;
+  viewerId: string;
   authorName: string;
   onClose: () => void;
 }) {
   const detail = usePost(post);
   const missing = detail.error instanceof PostError && detail.error.status === 404;
   const [index, setIndex] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const isOwner = String(detail.data.authorId) === viewerId;
+  const canEdit = isOwner && detail.isSuccess && detail.fetchStatus === 'idle';
+
+  if (editing && isOwner) {
+    return (
+      <EditPost
+        post={detail.data}
+        authorName={authorName}
+        photoIndex={index}
+        getAccessToken={getAccessToken}
+        onClose={() => setEditing(false)}
+      />
+    );
+  }
 
   return (
     <Modal label="My post" onClose={onClose} className={styles.viewer}>
@@ -37,6 +57,7 @@ export function PostViewer({
             <header className={styles.author}>
               <span aria-hidden="true">{authorName.slice(0, 1).toUpperCase()}</span>
               <strong>{authorName}</strong>
+              {canEdit && <PostActionsMenu onEdit={() => setEditing(true)} />}
             </header>
             {detail.data.description && <p>{detail.data.description}</p>}
             {detail.isError && (
