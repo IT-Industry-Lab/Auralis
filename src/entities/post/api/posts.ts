@@ -54,6 +54,20 @@ export async function updatePost(id: number, description: string | null, token: 
   return post;
 }
 
+export async function deletePost(id: number, token: string | null) {
+  if (!token) throw new PostError(401);
+  const response = await fetch(`${postsUrl}/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
+  });
+  if (response.status === 404) return 'missing';
+  if (response.status !== 204) throw new PostError(response.status);
+  return 'deleted';
+}
+
 export type Publication = { photos: Blob[]; description: string };
 
 export async function publishPost({ photos, description }: Publication, token: string | null) {

@@ -1,7 +1,13 @@
 import * as Popover from '@radix-ui/react-popover';
 import styles from './PostActionsMenu.module.css';
 
-export function PostActionsMenu({ onEdit }: { onEdit: () => void }) {
+export function PostActionsMenu({
+  onEdit,
+  onDelete,
+}: {
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
   return (
     <Popover.Root>
       <Popover.Trigger className={styles.trigger} aria-label="Post actions">
@@ -26,7 +32,7 @@ export function PostActionsMenu({ onEdit }: { onEdit: () => void }) {
           </svg>
           Edit Post
         </button>
-        <button type="button" disabled>
+        <button type="button" onClick={onDelete}>
           <svg
             width="24"
             height="24"

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  deletePost,
   getPost,
   getUserPosts,
   profileLimit,
@@ -58,6 +59,32 @@ export function useUpdatePost(post: Post, getAccessToken: () => string | null) {
       client.setQueryData<Post[]>(profile, (posts) =>
         posts?.map((item) => (item.id === updated.id ? updated : item))
       );
+    },
+  });
+}
+
+export function useDeletePostMutation(post: Post, getAccessToken: () => string | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => deletePost(post.id, getAccessToken()),
+    retry: false,
+    networkMode: 'always',
+    gcTime: 0,
+    onSuccess: async () => {
+      // A 404 also means the cached post is no longer available.
+      const profile = profileKey(String(post.authorId));
+      await client.cancelQueries({ queryKey: profile });
+      client.removeQueries({ queryKey: detailKey(post.id), exact: true });
+      const posts = client.getQueryData<Post[]>(profile);
+      if (!posts) return;
+      client.setQueryData(
+        profile,
+        posts.filter((item) => item.id !== post.id)
+      );
+      if (posts.length === profileLimit) {
+        // Refill the last space when more posts may exist on the server.
+        void client.invalidateQueries({ queryKey: profile });
+      }
     },
   });
 }
