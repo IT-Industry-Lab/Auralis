@@ -10,8 +10,6 @@ import { ROUTES } from '@/shared/constants';
 import { AppSidebarProps } from './AppSidebar.props';
 import { LogoutDialog, useGetMeQuery } from '@/features/auth';
 
-const EACH_ELEMENT_NUMBER = 6;
-
 export const AppSidebar = (props: AppSidebarProps) => (
   <Suspense fallback={null}>
     <SidebarContent {...props} />
@@ -26,7 +24,7 @@ const SidebarContent = ({ isDisabled, ...rest }: AppSidebarProps) => {
   const viewingProfile = pathname.startsWith(ROUTES.profile + '/');
   if (viewingProfile && !user) return null;
 
-  const sidebarItemsMapped = linksData.map(({ id, title, path, icon, iconActive }, i) => {
+  const sidebarItemsMapped = linksData.map(({ id, title, path, icon, iconActive }) => {
     const resolvedPath = path === ROUTES.profile ? myProfile : path;
     const isActive =
       pathname === resolvedPath ||
@@ -39,7 +37,7 @@ const SidebarContent = ({ isDisabled, ...rest }: AppSidebarProps) => {
         path={resolvedPath}
         icon={isActive ? iconActive || icon : icon}
         isActive={isActive}
-        style={{ marginTop: (i + 1) % EACH_ELEMENT_NUMBER === 0 ? 60 : 0 }}
+        className={path === ROUTES.statistics ? styles['group-start'] : undefined}
       >
         {title}
       </Sidebar.Item>
@@ -47,28 +45,18 @@ const SidebarContent = ({ isDisabled, ...rest }: AppSidebarProps) => {
   });
 
   return (
-    <div
-      style={{
-        position: 'sticky',
-        top: 0,
-        alignSelf: 'flex-start',
-      }}
-    >
+    <>
       <Sidebar isDisabled={isDisabled} {...rest}>
-        <Sidebar.Navigation>
-          <div className={styles['wrapper']}>{sidebarItemsMapped}</div>
-        </Sidebar.Navigation>
+        <Sidebar.Navigation className={styles.wrapper}>{sidebarItemsMapped}</Sidebar.Navigation>
         {user && (
           <div className={styles['logout-section']}>
-            <div className={styles['wrapper']}>
-              <Sidebar.Item
-                className={`${styles['logout-item']}`}
-                icon={<LogOutOutline stroke="currentColor" />}
-                onClick={() => setLogoutOpen(true)}
-              >
-                Log Out
-              </Sidebar.Item>
-            </div>
+            <Sidebar.Item
+              className={styles['logout-item']}
+              icon={<LogOutOutline stroke="currentColor" />}
+              onClick={() => setLogoutOpen(true)}
+            >
+              Log Out
+            </Sidebar.Item>
           </div>
         )}
       </Sidebar>
@@ -79,6 +67,6 @@ const SidebarContent = ({ isDisabled, ...rest }: AppSidebarProps) => {
           onClose={() => setLogoutOpen(false)}
         />
       )}
-    </div>
+    </>
   );
 };

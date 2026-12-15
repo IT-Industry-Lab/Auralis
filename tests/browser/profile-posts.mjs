@@ -79,6 +79,55 @@ async function open(t, { viewer, count = 17, path = '/profile/9', failOnce = fal
   return { page, requests, covers };
 }
 
+test('Profile scrolls independently and keeps its position across the post dialog', async (t) => {
+  const { page, covers } = await open(t, { viewer: 9, count: 16 });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await covers.nth(7).waitFor();
+  const header = page.getByRole('banner');
+  const sidebar = page.getByRole('complementary');
+  const logout = page.getByRole('button', { name: 'Log Out' });
+  const main = page.getByRole('main');
+  const positions = () => Promise.all([header, sidebar, logout].map((el) => el.boundingBox()));
+  const initial = await positions();
+  assert.equal(initial[1].y, initial[0].height);
+  assert.ok(initial[2].y + initial[2].height < 720);
+
+  await page.mouse.move(600, 460);
+  await page.mouse.wheel(0, 240);
+  await covers.nth(15).waitFor();
+  assert.deepEqual(await positions(), initial);
+  assert.equal(await page.evaluate(() => window.scrollY), 0);
+  const scrollTop = await main.evaluate((el) => el.scrollTop);
+  assert.ok(scrollTop > 0);
+  await covers.first().click();
+  await page.getByRole('dialog', { name: 'My post', exact: true }).waitFor();
+  assert.equal(await main.evaluate((el) => getComputedStyle(el).overflowY), 'hidden');
+  await page.getByRole('button', { name: 'Close post' }).click();
+  assert.equal(await main.evaluate((el) => el.scrollTop), scrollTop);
+});
+
+test('Header and navigation stay aligned on wide screens and fit narrow screens', async (t) => {
+  const { page, covers } = await open(t, { viewer: 9, count: 1 });
+  await covers.first().waitFor();
+  const logo = page.getByRole('link', { name: 'Inctagram home' });
+  const feed = page.getByRole('link', { name: 'Feed' });
+  const main = page.getByRole('main');
+  for (const width of [1920, 1280, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 840 });
+    const brand = await logo.boundingBox();
+    const menu = await feed.boundingBox();
+    if (width >= 768) {
+      assert.equal(brand.x, menu.x);
+    } else {
+      const viewport = await main.boundingBox();
+      assert.ok(menu.y >= viewport.y + viewport.height);
+    }
+    assert.ok(await main.evaluate((el) => el.scrollWidth === el.clientWidth));
+    assert.ok(await page.getByRole('banner').evaluate((el) => el.scrollWidth === el.clientWidth));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 840);
+  }
+});
+
 test('UC-4 opens the owner profile by ID, loads 8 + 8 + 1 and stops', async (t) => {
   const { page, requests, covers } = await open(t, { viewer: 9, path: '/profile' });
   await page.waitForURL(origin + '/profile/9');

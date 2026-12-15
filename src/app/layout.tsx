@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import styles from './layout.module.css';
+import { PageContent } from './PageContent';
 import { AppSidebar } from '@/widgets/AppSidebar';
 import { Header } from '@/widgets/Header';
 import { Notifications, QueryProvider } from '@/_app/providers';
@@ -25,16 +27,16 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en">
-      <body>
+      <body className={styles.shell}>
         <QueryProvider>
           <Header
             isAuthenticated={false}
             languageOptions={[{ value: 'en', label: 'English' }]}
             languageValue="en"
           />
-          <div style={{ display: 'flex' }}>
+          <div className={styles.workspace}>
             <AppSidebar />
-            <main style={{ flex: 1, padding: '24px' }}>{children}</main>
+            <PageContent>{children}</PageContent>
           </div>
           <Notifications />
         </QueryProvider>
