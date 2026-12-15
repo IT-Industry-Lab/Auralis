@@ -1,81 +1,6 @@
-// Same local server and Playwright + Chrome setup as create-post-reopen.mjs.
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { test } from 'node:test';
-
-const { chromium } = createRequire(import.meta.url)('playwright');
-const origin = 'http://127.0.0.1:3000';
-
-async function setup(t, detailAuthorId = 9) {
-  const browser = await chromium.launch({ channel: 'chrome' });
-  t.after(() => browser.close());
-  const page = await browser.newPage({
-    storageState: {
-      cookies: [],
-      origins: [{ origin, localStorage: [{ name: 'auralis.accessToken', value: 'test-session' }] }],
-    },
-  });
-  page.setDefaultTimeout(6000);
-  const post = {
-    id: 17,
-    authorId: 9,
-    description: 'Original',
-    images: [0, 1].map((order) => ({ id: order + 1, order, url: origin + '/photo/' + order })),
-    createdAt: '2026-01-08T10:00:00Z',
-    updatedAt: '2026-01-08T10:00:00Z',
-  };
-  const api = { writes: [], reads: 0, status: 200, pause: null };
-  await page.route('**/*', async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    if (url.pathname.endsWith('/auth/me')) {
-      return route.fulfill({ json: { id: 9, name: 'Author', email: 'a@example.test' } });
-    }
-    if (url.pathname.startsWith('/photo/')) {
-      return route.fulfill({
-        contentType: 'image/svg+xml',
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>',
-      });
-    }
-    if (url.pathname === '/api/v1/posts/user/9') {
-      api.reads++;
-      return route.fulfill({ json: { items: [post] } });
-    }
-    if (url.pathname === '/api/v1/posts/17') {
-      if (request.method() === 'GET') {
-        api.reads++;
-        return route.fulfill({ json: { ...post, authorId: detailAuthorId } });
-      }
-      assert.equal(request.method(), 'PUT');
-      assert.equal(request.headers().authorization, 'Bearer test-session');
-      assert.equal(request.headers()['content-type'], 'application/json');
-      const body = request.postDataJSON();
-      api.writes.push(body);
-      if (api.pause) await api.pause;
-      if (api.status === 0) return route.abort('failed');
-      if (api.status !== 200) return route.fulfill({ status: api.status, json: {} });
-      post.description = body.description;
-      return route.fulfill({ json: post });
-    }
-    return url.origin === origin ? route.continue() : route.abort();
-  });
-
-  const button = (name) => page.getByRole('button', { name, exact: true });
-  const dialog = (name) => page.getByRole('dialog', { name, exact: true });
-  const viewer = dialog('My post');
-  const editor = dialog('Edit Post');
-  const confirmation = dialog('Close Post');
-  const field = editor.getByRole('textbox');
-  async function edit() {
-    await button('Post actions').click();
-    await button('Edit Post').click();
-    await field.waitFor();
-  }
-  await page.goto(origin + '/profile');
-  await button('Open post by Author: Original').click();
-  await viewer.getByText('Original').waitFor();
-  return { page, button, viewer, editor, field, confirmation, edit, api };
-}
+import { origin, setup } from './post-viewer.mjs';
 
 test('UC-2 hides editing when the loaded post belongs to another author', async (t) => {
   const { button, api } = await setup(t, 22);
@@ -87,7 +12,7 @@ test('UC-2 hides editing when the loaded post belongs to another author', async 
 test('UC-2 closes the menu and an unchanged editor without discarding the viewer', async (t) => {
   const { page, button, viewer, field, edit, api } = await setup(t);
   await button('Post actions').click();
-  assert.equal(await button('Delete Post').isDisabled(), true);
+  assert.equal(await button('Delete Post').isEnabled(), true);
   await page.keyboard.press('Escape');
   await button('Edit Post').waitFor({ state: 'hidden' });
   await viewer.waitFor();

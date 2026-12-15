@@ -17,7 +17,7 @@
 
 .trigger[data-state='open'],
 .trigger:hover,
-.actions button:enabled:hover {
+.actions button:hover {
   color: var(--color-accent-500);
 }
 
@@ -34,11 +34,6 @@
 
 .actions button {
   gap: 12px;
-}
-
-.actions button:disabled {
-  color: var(--color-light-900);
-  cursor: not-allowed;
 }
 
 .trigger:focus-visible,
