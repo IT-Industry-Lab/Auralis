@@ -10,7 +10,7 @@ type LegalDocumentProps = {
 export const LegalDocument = ({ title, content }: LegalDocumentProps) => {
   return (
     <div className={s.wrapper}>
-      <Link href={ROUTES.register} className={s.backLink}>
+      <Link href={ROUTES.register} className={s['back-link']}>
         ← Back to Sign Up
       </Link>
 

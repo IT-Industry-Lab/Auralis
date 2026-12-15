@@ -16,3 +16,34 @@
   flex-direction: column;
   gap: 24px;
 }
+
+.group-start {
+  margin-top: 36px;
+}
+
+@media (height < 680px) {
+  .wrapper {
+    gap: 16px;
+  }
+
+  .group-start {
+    margin-top: 16px;
+  }
+}
+
+@media (width <= 700px) {
+  .wrapper {
+    flex: 1;
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .group-start,
+  .logout-section {
+    margin-top: 0;
+  }
+
+  .logout-section {
+    width: 12.5%;
+  }
+}

@@ -1,12 +1,11 @@
 .wrapper {
   width: 100%;
-  min-height: 100vh;
-  padding: 24px 60px;
+  padding: 24px clamp(0px, 10vw - 48px, 60px);
   background-color: var(--color-dark-700);
   color: var(--color-light-100);
 }
 
-.backLink {
+.back-link {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -17,7 +16,7 @@
   transition: color 0.2s ease;
 }
 
-.backLink:hover {
+.back-link:hover {
   color: var(--color-accent-300);
 }
 
