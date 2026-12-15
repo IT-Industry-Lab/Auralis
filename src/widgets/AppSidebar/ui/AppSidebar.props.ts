@@ -1,3 +1,6 @@
 import { ComponentPropsWithoutRef } from 'react';
 
-export type AppSidebarProps = { isDisabled?: boolean } & ComponentPropsWithoutRef<'aside'>;
+export type AppSidebarProps = {
+  user: { id: string; email: string };
+  isDisabled?: boolean;
+} & ComponentPropsWithoutRef<'aside'>;
