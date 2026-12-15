@@ -8,7 +8,7 @@ import { LogOutOutline } from '@/assets/icons';
 import { Sidebar } from '@/shared/ui/Sidebar';
 import { ROUTES } from '@/shared/constants';
 import { AppSidebarProps } from './AppSidebar.props';
-import { LogoutDialog, useGetMeQuery } from '@/features/auth';
+import { LogoutDialog } from '@/features/auth';
 
 export const AppSidebar = (props: AppSidebarProps) => (
   <Suspense fallback={null}>
@@ -16,13 +16,10 @@ export const AppSidebar = (props: AppSidebarProps) => (
   </Suspense>
 );
 
-const SidebarContent = ({ isDisabled, ...rest }: AppSidebarProps) => {
-  const { data: user } = useGetMeQuery();
+const SidebarContent = ({ user, isDisabled, ...rest }: AppSidebarProps) => {
   const pathname = usePathname();
   const [isLogoutOpen, setLogoutOpen] = useState(false);
-  const myProfile = user ? ROUTES.profileById(user.id) : ROUTES.signIn;
-  const viewingProfile = pathname.startsWith(ROUTES.profile + '/');
-  if (viewingProfile && !user) return null;
+  const myProfile = ROUTES.profileById(user.id);
 
   const sidebarItemsMapped = linksData.map(({ id, title, path, icon, iconActive }) => {
     const resolvedPath = path === ROUTES.profile ? myProfile : path;
@@ -48,25 +45,17 @@ const SidebarContent = ({ isDisabled, ...rest }: AppSidebarProps) => {
     <>
       <Sidebar isDisabled={isDisabled} {...rest}>
         <Sidebar.Navigation className={styles.wrapper}>{sidebarItemsMapped}</Sidebar.Navigation>
-        {user && (
-          <div className={styles['logout-section']}>
-            <Sidebar.Item
-              className={styles['logout-item']}
-              icon={<LogOutOutline stroke="currentColor" />}
-              onClick={() => setLogoutOpen(true)}
-            >
-              Log Out
-            </Sidebar.Item>
-          </div>
-        )}
+        <div className={styles['logout-section']}>
+          <Sidebar.Item
+            className={styles['logout-item']}
+            icon={<LogOutOutline stroke="currentColor" />}
+            onClick={() => setLogoutOpen(true)}
+          >
+            Log Out
+          </Sidebar.Item>
+        </div>
       </Sidebar>
-      {user && (
-        <LogoutDialog
-          email={user.email}
-          isOpen={isLogoutOpen}
-          onClose={() => setLogoutOpen(false)}
-        />
-      )}
+      <LogoutDialog email={user.email} isOpen={isLogoutOpen} onClose={() => setLogoutOpen(false)} />
     </>
   );
 };

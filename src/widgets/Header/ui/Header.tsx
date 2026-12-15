@@ -11,7 +11,7 @@ import { SelectBox, type SelectBoxOption } from '@/shared/ui/SelectBox';
 import styles from './Header.module.css';
 
 export type HeaderProps = {
-  isAuthenticated: boolean;
+  isAuthenticated: boolean | undefined;
   languageOptions: readonly SelectBoxOption[];
   languageValue: string;
   onLanguageChange?: (value: string) => void;
@@ -62,7 +62,7 @@ export function Header({
             />
           </div>
 
-          {!isAuthenticated && (
+          {isAuthenticated === false && (
             <nav className={styles['auth-links']} aria-label="Authentication">
               <Button asChild variant="text">
                 <Link href={ROUTES.signIn}>Log in</Link>

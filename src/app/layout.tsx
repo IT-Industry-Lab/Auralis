@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import styles from './layout.module.css';
 import { PageContent } from './PageContent';
-import { AppSidebar } from '@/widgets/AppSidebar';
-import { Header } from '@/widgets/Header';
+import { AppShell } from './AppShell';
 import { Notifications, QueryProvider } from '@/_app/providers';
 /*import dynamic from 'next/dynamic';
 
@@ -29,15 +28,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en">
       <body className={styles.shell}>
         <QueryProvider>
-          <Header
-            isAuthenticated={false}
-            languageOptions={[{ value: 'en', label: 'English' }]}
-            languageValue="en"
-          />
-          <div className={styles.workspace}>
-            <AppSidebar />
+          <AppShell>
             <PageContent>{children}</PageContent>
-          </div>
+          </AppShell>
           <Notifications />
         </QueryProvider>
       </body>

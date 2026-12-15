@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { matchQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AUTH_API_BASE_URL } from './apiBaseUrl';
 import { ACCESS_TOKEN_KEY, clearAccessToken, getAccessToken } from './session';
 
@@ -68,6 +68,19 @@ export const useGetMeQuery = () => {
     retry: false,
     staleTime: 0,
   });
+  const { refetch } = query;
+
+  useEffect(() => {
+    // Logout clears the cache while the layout stays mounted with its last result.
+    return queryClient.getQueryCache().subscribe((event) => {
+      if (
+        event.type === 'removed' &&
+        matchQuery({ queryKey: AUTH_ME_QUERY_KEY, exact: true }, event.query)
+      ) {
+        void refetch();
+      }
+    });
+  }, [queryClient, refetch]);
 
   useEffect(() => {
     function onStorage(event: StorageEvent) {
