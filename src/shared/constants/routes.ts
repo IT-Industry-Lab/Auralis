@@ -2,6 +2,7 @@ export const ROUTES = {
   feed: '/',
   create: '/create',
   profile: '/profile',
+  profileById: (id: string) => `/profile/${encodeURIComponent(id)}`,
   messenger: '/messenger',
   search: '/search',
   statistics: '/statistics',

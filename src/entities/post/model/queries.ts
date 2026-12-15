@@ -1,9 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import {
   deletePost,
   getPost,
   getUserPosts,
-  profileLimit,
   publishPost,
   updatePost,
   type Publication,
@@ -13,10 +18,27 @@ import type { Post } from './post';
 const profileKey = (authorId: string) => ['posts', 'user', authorId] as const;
 const detailKey = (id: number) => ['posts', 'detail', id] as const;
 
+type PostsPage = Awaited<ReturnType<typeof getUserPosts>>;
+type ProfilePosts = InfiniteData<PostsPage, number | null>;
+
+function selectPosts({ pages }: ProfilePosts) {
+  const unique = new Map<number, Post>();
+  for (const page of pages) {
+    for (const post of page.items) {
+      if (!unique.has(post.id)) unique.set(post.id, post);
+    }
+  }
+  return Array.from(unique.values());
+}
+
 export function useUserPosts(authorId: string) {
-  return useQuery({
+  return useInfiniteQuery<PostsPage, Error, Post[], ReturnType<typeof profileKey>, number | null>({
     queryKey: profileKey(authorId),
-    queryFn: ({ signal }) => getUserPosts(authorId, signal),
+    initialPageParam: null,
+    queryFn: ({ signal, pageParam }) => getUserPosts(authorId, pageParam, signal),
+    getNextPageParam: ({ nextCursor }, _pages, _cursor, cursors) =>
+      cursors.includes(nextCursor) ? null : nextCursor,
+    select: selectPosts,
     staleTime: 10000,
     retry: false,
   });
@@ -56,8 +78,16 @@ export function useUpdatePost(post: Post, getAccessToken: () => string | null) {
         client.cancelQueries({ queryKey: profile }),
       ]);
       client.setQueryData(detail, updated);
-      client.setQueryData<Post[]>(profile, (posts) =>
-        posts?.map((item) => (item.id === updated.id ? updated : item))
+      client.setQueryData<ProfilePosts>(
+        profile,
+        (posts) =>
+          posts && {
+            ...posts,
+            pages: posts.pages.map((page) => ({
+              ...page,
+              items: page.items.map((item) => (item.id === updated.id ? updated : item)),
+            })),
+          }
       );
     },
   });
@@ -75,14 +105,17 @@ export function useDeletePostMutation(post: Post, getAccessToken: () => string |
       const profile = profileKey(String(post.authorId));
       await client.cancelQueries({ queryKey: profile });
       client.removeQueries({ queryKey: detailKey(post.id), exact: true });
-      const posts = client.getQueryData<Post[]>(profile);
+      const posts = client.getQueryData<ProfilePosts>(profile);
       if (!posts) return;
-      client.setQueryData(
-        profile,
-        posts.filter((item) => item.id !== post.id)
-      );
-      if (posts.length === profileLimit) {
-        // Refill the last space when more posts may exist on the server.
+      client.setQueryData<ProfilePosts>(profile, {
+        ...posts,
+        pages: posts.pages.map((page) => ({
+          ...page,
+          items: page.items.filter((item) => item.id !== post.id),
+        })),
+      });
+      if (posts.pages.at(-1)?.nextCursor || posts.pageParams.includes(post.id)) {
+        // Refill the grid and rebuild page boundaries if a cursor was deleted.
         void client.invalidateQueries({ queryKey: profile });
       }
     },
@@ -99,13 +132,17 @@ export function usePublishPost(authorId: string, getAccessToken: () => string | 
     onSuccess: async (created) => {
       const queryKey = profileKey(authorId);
       await client.cancelQueries({ queryKey });
-      const posts = client.getQueryData<Post[]>(queryKey);
+      const posts = client.getQueryData<ProfilePosts>(queryKey);
       if (created && String(created.authorId) === authorId && posts) {
-        // The list endpoint can lag behind a successful upload. Use the confirmed post first.
-        client.setQueryData(
-          queryKey,
-          [created, ...posts.filter((post) => post.id !== created.id)].slice(0, profileLimit)
-        );
+        // Keep every loaded item: trimming the first page would skip its last post.
+        const [first, ...rest] = posts.pages;
+        client.setQueryData<ProfilePosts>(queryKey, {
+          ...posts,
+          pages: [
+            { ...first, items: [created, ...first.items.filter((p) => p.id !== created.id)] },
+            ...rest,
+          ],
+        });
         return;
       }
       void client.invalidateQueries({ queryKey });

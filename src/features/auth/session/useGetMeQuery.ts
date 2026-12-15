@@ -9,6 +9,8 @@ type Me = {
   id: string;
   name: string;
   email: string;
+  avatarUrl?: string;
+  aboutMe?: string;
 };
 
 const AUTH_ME_QUERY_KEY = ['auth', 'me'];
@@ -48,7 +50,14 @@ async function getCurrentUser(signal: AbortSignal): Promise<Me | null> {
     throw new Error('Invalid user response.');
   }
 
-  return { id: String(id), name: name ?? '', email };
+  const avatarUrl = 'avatarUrl' in user && typeof user.avatarUrl === 'string' ? user.avatarUrl : '';
+  return {
+    id: String(id),
+    name: name ?? '',
+    email,
+    avatarUrl: /^https?:\/\//i.test(avatarUrl) && URL.canParse(avatarUrl) ? avatarUrl : undefined,
+    aboutMe: 'aboutMe' in user && typeof user.aboutMe === 'string' ? user.aboutMe : undefined,
+  };
 }
 
 export const useGetMeQuery = () => {

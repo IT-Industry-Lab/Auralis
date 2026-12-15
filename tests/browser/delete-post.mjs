@@ -52,7 +52,7 @@ test('UC-3 sends one authenticated DELETE and only removes the selected post aft
   await button('Open post by Author: Other 1').waitFor();
   assert.equal(await page.getByRole('dialog').count(), 0);
   assert.equal(await button('Open post by Author: Original').count(), 0);
-  assert.equal(page.url(), origin + '/profile');
+  assert.equal(page.url(), origin + '/profile/9');
   assert.equal(api.deletes, 1);
   assert.equal(api.writes.length, 0);
   await page.reload();
