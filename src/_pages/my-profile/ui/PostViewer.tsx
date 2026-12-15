@@ -17,7 +17,7 @@ export function PostViewer({
   onClose,
 }: {
   post: Post;
-  viewerId: string;
+  viewerId: string | undefined;
   authorName: string;
   onClose: () => void;
 }) {
@@ -42,7 +42,7 @@ export function PostViewer({
 
   return (
     <>
-      <Modal label="My post" onClose={onClose} className={styles.viewer}>
+      <Modal label={isOwner ? 'My post' : 'Post'} onClose={onClose} className={styles.viewer}>
         <button type="button" className={styles.close} aria-label="Close post" onClick={onClose}>
           <Image src="/icons/close.svg" width={24} height={24} alt="" />
         </button>

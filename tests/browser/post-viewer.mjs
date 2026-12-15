@@ -42,7 +42,13 @@ export async function setup(t, detailAuthorId = 9, count = 1) {
     }
     if (url.pathname === '/api/v1/posts/user/9') {
       api.reads++;
-      return route.fulfill({ json: { items: posts.slice(0, 8) } });
+      const cursor = url.searchParams.get('cursor');
+      const remaining = cursor ? posts.filter((item) => item.id < Number(cursor)) : posts;
+      const items = remaining.slice(0, 8);
+      const hasMore = remaining.length > items.length;
+      return route.fulfill({
+        json: { items, hasMore, nextCursor: hasMore ? items.at(-1).id : null },
+      });
     }
     if (url.pathname === '/api/v1/posts/17') {
       if (request.method() === 'GET') {

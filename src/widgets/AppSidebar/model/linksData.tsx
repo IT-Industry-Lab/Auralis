@@ -40,7 +40,7 @@ export const linksData: NavItem[] = [
   },
   {
     id: 3,
-    title: 'Profile',
+    title: 'My profile',
     path: '/profile',
     icon: <PersonOutline />,
     iconActive: <Person />,

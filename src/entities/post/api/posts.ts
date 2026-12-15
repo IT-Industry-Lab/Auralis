@@ -21,15 +21,35 @@ async function read(path: string, signal: AbortSignal): Promise<unknown> {
   return response.json();
 }
 
-export async function getUserPosts(authorId: string, signal: AbortSignal) {
-  const data = await read(`/user/${encodeURIComponent(authorId)}?limit=${profileLimit}`, signal);
-  if (!data || typeof data !== 'object' || !('items' in data) || !Array.isArray(data.items)) {
+export async function getUserPosts(authorId: string, cursor: number | null, signal: AbortSignal) {
+  const params = new URLSearchParams({ limit: String(profileLimit) });
+  if (cursor !== null) params.set('cursor', String(cursor));
+  const data = await read(`/user/${encodeURIComponent(authorId)}?${params}`, signal);
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    !('items' in data) ||
+    !Array.isArray(data.items) ||
+    !('hasMore' in data) ||
+    typeof data.hasMore !== 'boolean'
+  ) {
     throw new Error('Invalid posts response');
   }
   const posts = data.items.map(parsePost);
   if (posts.some((post) => String(post.authorId) !== authorId))
     throw new Error('Unexpected author');
-  return posts;
+  if (!data.hasMore) return { items: posts, nextCursor: null };
+  if (
+    !posts.length ||
+    !('nextCursor' in data) ||
+    typeof data.nextCursor !== 'number' ||
+    !Number.isSafeInteger(data.nextCursor) ||
+    data.nextCursor <= 0 ||
+    data.nextCursor === cursor
+  ) {
+    throw new Error('Invalid posts cursor');
+  }
+  return { items: posts, nextCursor: data.nextCursor };
 }
 
 export async function getPost(id: number, signal: AbortSignal) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { linksData } from '../model';
 import styles from './AppSidebar.module.scss';
@@ -12,13 +12,22 @@ import { LogoutDialog, useGetMeQuery } from '@/features/auth';
 
 const EACH_ELEMENT_NUMBER = 6;
 
-export const AppSidebar = ({ isDisabled, ...rest }: AppSidebarProps) => {
+export const AppSidebar = (props: AppSidebarProps) => (
+  <Suspense fallback={null}>
+    <SidebarContent {...props} />
+  </Suspense>
+);
+
+const SidebarContent = ({ isDisabled, ...rest }: AppSidebarProps) => {
   const { data: user } = useGetMeQuery();
   const pathname = usePathname();
   const [isLogoutOpen, setLogoutOpen] = useState(false);
+  const myProfile = user ? ROUTES.profileById(user.id) : ROUTES.signIn;
+  const viewingProfile = pathname.startsWith(ROUTES.profile + '/');
+  if (viewingProfile && !user) return null;
 
   const sidebarItemsMapped = linksData.map(({ id, title, path, icon, iconActive }, i) => {
-    const resolvedPath = path === '/profile' ? (user?.id ? ROUTES.profile : ROUTES.signIn) : path;
+    const resolvedPath = path === ROUTES.profile ? myProfile : path;
     const isActive =
       pathname === resolvedPath ||
       (resolvedPath !== '/' && pathname.startsWith(resolvedPath + '/'));

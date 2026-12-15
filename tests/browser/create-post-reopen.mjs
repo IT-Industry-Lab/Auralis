@@ -6,7 +6,7 @@ import { test } from 'node:test';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const origin = 'http://127.0.0.1:3000';
 
-async function setup(t) {
+async function setup(t, authorId = 9) {
   const browser = await chromium.launch({ channel: 'chrome' });
   t.after(() => browser.close());
   const page = await browser.newPage({
@@ -35,7 +35,7 @@ async function setup(t) {
       }
       return route.fulfill(files.get(url.href));
     }
-    if (url.pathname === '/api/v1/posts/user/9') {
+    if (url.pathname === '/api/v1/posts/user/' + authorId) {
       assert.equal(url.search, '?limit=8');
       assert.equal(req.headers().authorization, undefined);
       return route.fulfill({ json: { items, nextCursor: null, hasMore: false } });
@@ -64,7 +64,7 @@ async function setup(t) {
         images.unshift({ id: order + 1, order, url });
       }
       const now = new Date().toISOString();
-      const post = { id, authorId: 9, description, images, createdAt: now, updatedAt: now };
+      const post = { id, authorId, description, images, createdAt: now, updatedAt: now };
       items.unshift(post);
       return route.fulfill({ status: 201, json: post });
     }
@@ -80,7 +80,7 @@ async function setup(t) {
     }
     if (url.pathname.endsWith('/auth/me')) {
       return route.fulfill({
-        json: { id: 9, name: 'Author', email: 'a@example.test' },
+        json: { id: authorId, name: 'Author', email: 'a@example.test' },
       });
     }
     return url.origin === origin ? route.continue() : route.abort();
@@ -124,6 +124,7 @@ async function setup(t) {
     await text.fill(description);
   }
   await page.goto(origin + '/profile');
+  await page.waitForURL(origin + '/profile/' + authorId);
   await openCreate();
   return { page, dialog, button, makePhoto, selectPhotos, addPhotos, openCreate, items, api };
 }
@@ -136,6 +137,20 @@ async function checkWarning(dialog, button) {
   await confirm.getByText('If you close everything will be deleted', { exact: true }).waitFor();
   assert.equal(await button('Save draft').count(), 0);
 }
+
+test('UC-1 reopens Create without duplicate keys when the editor session matches the author ID', async (t) => {
+  const { page, addPhotos, button, openCreate, api } = await setup(t, 1);
+  const warnings = [];
+  page.on('console', (message) => {
+    if (message.text().includes('two children with the same key')) warnings.push(message.text());
+  });
+  await addPhotos('First post', ['green']);
+  await button('Publish').click();
+  await page.waitForURL(origin + '/profile/1');
+  await openCreate();
+  assert.equal(api.attempts, 1);
+  assert.deepEqual(warnings, []);
+});
 
 test('UC-1 rejects invalid selections and allows returning to the crop without losing photos', async (t) => {
   const app = await setup(t);
@@ -162,7 +177,7 @@ test('UC-1 rejects invalid selections and allows returning to the crop without l
     await button(action).click();
     if (action !== 'Close without saving') await dialog('Cropping').waitFor();
   }
-  await page.waitForURL(origin + '/profile');
+  await page.waitForURL(origin + '/profile/9');
   assert.equal(api.attempts, 0);
 });
 
@@ -171,7 +186,7 @@ test('UC-1 publishes multipart photos, displays API posts and always reopens an 
   const { page, dialog, button, addPhotos, openCreate, items, api } = app;
   await addPhotos('First post', ['green']);
   await button('Publish').click();
-  await page.waitForURL(origin + '/profile');
+  await page.waitForURL(origin + '/profile/9');
   await openCreate();
   await addPhotos('Second post', ['red', 'blue']);
   const description = dialog('Publication').getByRole('textbox');
@@ -202,7 +217,7 @@ test('UC-1 publishes multipart photos, displays API posts and always reopens an 
   api.postStatus = 201;
   assert.equal(await dialog('Publication').getByRole('textbox').inputValue(), 'Second post');
   await button('Publish').click();
-  await page.waitForURL(origin + '/profile');
+  await page.waitForURL(origin + '/profile/9');
   assert.equal(api.attempts, 5);
   assert.equal(items[0].images.length, 2);
   const covers = page.getByRole('button', { name: /^Open post by Author:/ });
@@ -254,7 +269,7 @@ test('UC-1 publishes multipart photos, displays API posts and always reopens an 
   await page.keyboard.press('Escape');
   await checkWarning(dialog, button);
   await button('Close without saving').click();
-  await page.waitForURL(origin + '/profile');
+  await page.waitForURL(origin + '/profile/9');
   assert.equal(api.attempts, 5);
   api.detailStatus = 500;
   await covers.first().click();
@@ -268,7 +283,7 @@ test('UC-1 publishes multipart photos, displays API posts and always reopens an 
   await openCreate();
   await addPhotos('', ['green']);
   await button('Publish').click();
-  await page.waitForURL(origin + '/profile');
+  await page.waitForURL(origin + '/profile/9');
   await covers.nth(2).waitFor();
   assert.equal(items[0].description, null);
   assert.equal(api.attempts, 6);
@@ -284,7 +299,7 @@ test('UC-1 shows a skeleton and retries only the failed cover before opening the
   const { page, button, dialog, addPhotos, api } = await setup(t);
   await addPhotos('Cover retry', ['red']);
   await button('Publish').click();
-  await page.waitForURL(origin + '/profile');
+  await page.waitForURL(origin + '/profile/9');
   const cover = button('Open post by Author: Cover retry');
   await cover.locator('img').evaluate((img) => img.decode());
   let requests = 0;
@@ -314,7 +329,7 @@ test('UC-1 waits 45 seconds before offering to retry a slow cover', async (t) =>
   const { page, button, addPhotos } = await setup(t);
   await addPhotos('Slow cover', ['blue']);
   await button('Publish').click();
-  await page.waitForURL(origin + '/profile');
+  await page.waitForURL(origin + '/profile/9');
   const cover = button('Open post by Author: Slow cover');
   await cover.locator('img').evaluate((img) => img.decode());
 
@@ -371,7 +386,7 @@ test('UC-1 uploads ten photos in order with independent crops and filters across
   assert.equal(await button('Moon').getAttribute('aria-pressed'), 'true');
   await button('Next').click();
   await button('Publish').click();
-  await page.waitForURL(origin + '/profile');
+  await page.waitForURL(origin + '/profile/9');
   assert.equal(api.attempts, 1);
   assert.equal(items[0].images.length, 10);
   const cover = page.getByRole('button', { name: 'Open post by Author: Ten photos' });
@@ -391,6 +406,8 @@ test('UC-1 uploads ten photos in order with independent crops and filters across
   assert.equal(new Set(result.rgb).size, 1);
   await page.evaluate(() => localStorage.removeItem('auralis.accessToken'));
   await page.reload();
+  await button('Open post by User 9: Ten photos').waitFor();
+  await page.goto(origin + '/profile');
   await page.waitForURL(origin + '/sign-in');
   await page.evaluate(() => localStorage.setItem('auralis.accessToken', 'test-session'));
   await page.goto(origin + '/profile');
