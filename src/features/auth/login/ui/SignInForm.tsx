@@ -9,6 +9,7 @@ import { useSignInForm } from '../model/useSignInForm';
 import googleIcon from './assets/google.svg';
 import githubIcon from './assets/github.svg';
 import styles from './SignInForm.module.css';
+import { authApiBaseUrl } from '../api/requestLogin';
 
 export function SignInForm() {
   const {
@@ -22,6 +23,7 @@ export function SignInForm() {
     retrySession,
     handleSubmit,
   } = useSignInForm();
+  const oauthError = typeof window !== 'undefined' && window.location.search.includes('oauth_error');
 
   if (isOpeningProfile) return <p role="status">Opening profile…</p>;
   if (isCheckingSession) return <p role="status">Checking session…</p>;
@@ -49,9 +51,14 @@ export function SignInForm() {
         Sign In
       </h1>
       <div className={styles.providers}>
-        <Image src={googleIcon} alt="Google" width={36} height={36} />
-        <Image src={githubIcon} alt="GitHub" width={36} height={36} />
+        <a className={styles.provider} href={`${authApiBaseUrl}/auth/google`} aria-label="Continue with Google">
+          <Image src={googleIcon} alt="" width={36} height={36} />
+        </a>
+        <a className={styles.provider} href={`${authApiBaseUrl}/auth/github`} aria-label="Continue with GitHub">
+          <Image src={githubIcon} alt="" width={36} height={36} />
+        </a>
       </div>
+      {oauthError && <p className={styles['form-error']} role="alert">OAuth sign-in failed. Please try again.</p>}
       <div className={styles.fields} aria-live="polite">
         <Input
           type="email"

@@ -15,6 +15,7 @@ import { EmailSentModal } from './EmailSentModal/EmailSentModal';
 import s from './RegisterForm.module.css';
 import google from './google.svg';
 import github from './github.svg';
+import { authApiBaseUrl } from '@/features/auth/login/api/requestLogin';
 
 export const RegisterForm = () => {
   const { mutateAsync: register, isPending, error, reset: resetMutation } = useRegister();
@@ -58,12 +59,12 @@ export const RegisterForm = () => {
       <h1 className={s.registerFormTitle}>Sign Up</h1>
 
       <div className={s.oauth}>
-        <button type="button" className={s.button} aria-label="Sign up with Google">
+        <a href={`${authApiBaseUrl}/auth/google`} className={s.button} aria-label="Sign up with Google">
           <Image src={google} alt="" width={36} height={36} />
-        </button>
-        <button type="button" className={s.button} aria-label="Sign up with GitHub">
+        </a>
+        <a href={`${authApiBaseUrl}/auth/github`} className={s.button} aria-label="Sign up with GitHub">
           <Image src={github} alt="" width={36} height={36} />
-        </button>
+        </a>
       </div>
 
       <form className={s.form} onSubmit={handleSubmit(onSubmit)}>
