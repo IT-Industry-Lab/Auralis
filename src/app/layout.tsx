@@ -1,9 +1,22 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
-
-import { Notifications } from '@/_app/providers';
-
 import './globals.css';
+import styles from './layout.module.css';
+import { PageContent } from './PageContent';
+import { AppShell } from './AppShell';
+import { Notifications, QueryProvider } from '@/_app/providers';
+/*import dynamic from 'next/dynamic';
+
+const Sidebar = dynamic(() => import('@/widgets/AppSidebar').then((mod) => mod.AppSidebar));
+
+const geistSans = Geist({
+  variable: '--font-geist-sans',
+  subsets: ['latin'],
+});
+
+const geistMono = Geist_Mono({
+  variable: '--font-geist-mono',
+  subsets: ['latin'],
+});*/
 
 export const metadata: Metadata = {
   title: 'Create Next App',
@@ -12,10 +25,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={``}>
-      <body>
-        {children}
-        <Notifications />
+    <html lang="en">
+      <body className={styles.shell}>
+        <QueryProvider>
+          <AppShell>
+            <PageContent>{children}</PageContent>
+          </AppShell>
+          <Notifications />
+        </QueryProvider>
       </body>
     </html>
   );

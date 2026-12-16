@@ -1,0 +1,49 @@
+.logout-section {
+  margin-top: auto;
+}
+
+.logout-section button.logout-item:hover:not(:disabled) {
+  color: var(--color-danger-300);
+}
+
+.logout-section button.logout-item:active {
+  color: var(--color-danger-300);
+  opacity: 0.5;
+}
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.group-start {
+  margin-top: 36px;
+}
+
+@media (height < 680px) {
+  .wrapper {
+    gap: 16px;
+  }
+
+  .group-start {
+    margin-top: 16px;
+  }
+}
+
+@media (width <= 700px) {
+  .wrapper {
+    flex: 1;
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .group-start,
+  .logout-section {
+    margin-top: 0;
+  }
+
+  .logout-section {
+    width: 12.5%;
+  }
+}

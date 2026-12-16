@@ -1,0 +1,157 @@
+.carousel {
+  position: relative;
+  background: var(--color-dark-700);
+  width: 100%;
+  min-width: 0;
+  align-self: center;
+}
+
+.viewport {
+  overflow: hidden;
+}
+
+.track {
+  display: flex;
+  touch-action: pan-y pinch-zoom;
+}
+
+.slide {
+  position: relative;
+  flex: 0 0 100%;
+  aspect-ratio: var(--photo-slide-ratio, 1);
+}
+
+.slide img {
+  object-fit: contain;
+}
+
+.open,
+.skeleton,
+.unavailable {
+  position: absolute;
+  inset: 0;
+}
+
+.open {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.open:focus-visible {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: 2px;
+}
+
+.skeleton {
+  overflow: hidden;
+  background: var(--color-dark-500);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0 -25%;
+    background: linear-gradient(
+      105deg,
+      transparent 25%,
+      var(--color-dark-300) 50%,
+      transparent 75%
+    );
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-76%);
+  }
+
+  to {
+    transform: translateX(76%);
+  }
+}
+
+.unavailable {
+  display: grid;
+  place-items: center;
+  background: var(--color-dark-500);
+}
+
+.unavailable .retry {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--color-light-100);
+  background: var(--color-dark-300);
+}
+
+.unavailable .retry:hover {
+  background: var(--color-dark-100);
+}
+
+.prev,
+.next,
+.dots {
+  position: absolute;
+  color: white;
+  background: rgb(0 0 0 / 65%);
+  border: 0;
+  border-radius: 3px;
+}
+
+.prev,
+.next {
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+}
+
+.prev {
+  left: 12px;
+}
+
+.next {
+  right: 12px;
+}
+
+.next img {
+  transform: rotate(180deg);
+}
+
+.dots {
+  display: flex;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px;
+}
+
+.dots button {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 20px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dots button::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-light-100);
+}
+
+.dots button[aria-pressed='true']::after {
+  background: var(--color-accent-500);
+}
