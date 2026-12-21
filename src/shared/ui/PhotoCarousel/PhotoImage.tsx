@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Button } from '@/shared/ui/Button';
 import styles from './PhotoCarousel.module.css';
 
@@ -7,11 +7,13 @@ type Props = {
   src: string;
   alt: string;
   sizes: string;
+  draggable?: boolean;
   filter?: string;
+  fallback?: ReactNode;
   onOpen?: () => void;
 };
 
-export function PhotoImage({ src, alt, sizes, filter, onOpen }: Props) {
+export function PhotoImage({ src, alt, sizes, draggable, filter, fallback, onOpen }: Props) {
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'slow' | 'failed' | 'loaded'>('loading');
 
@@ -21,7 +23,7 @@ export function PhotoImage({ src, alt, sizes, filter, onOpen }: Props) {
   }
 
   useEffect(() => {
-    if (status === 'failed' && attempt === 0) {
+    if (status === 'failed' && attempt === 0 && fallback === undefined) {
       const timer = setTimeout(retry, 1000);
       return () => clearTimeout(timer);
     }
@@ -29,7 +31,9 @@ export function PhotoImage({ src, alt, sizes, filter, onOpen }: Props) {
       const timer = setTimeout(() => setStatus('slow'), 45_000);
       return () => clearTimeout(timer);
     }
-  }, [status, attempt, src]);
+  }, [status, attempt, src, fallback]);
+
+  if (fallback !== undefined && (status === 'failed' || status === 'slow')) return fallback;
 
   const canRetry = status === 'slow' || (status === 'failed' && attempt > 0);
   const photo = status !== 'failed' && (
@@ -37,6 +41,7 @@ export function PhotoImage({ src, alt, sizes, filter, onOpen }: Props) {
       key={attempt}
       fill
       unoptimized
+      draggable={draggable}
       sizes={sizes}
       src={src}
       alt={onOpen ? '' : alt}

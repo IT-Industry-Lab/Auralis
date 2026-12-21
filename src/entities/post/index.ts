@@ -6,4 +6,5 @@ export {
   useUpdatePost,
   useDeletePostMutation,
 } from './model/queries';
-export { PostError } from './api/posts';
+export { getPublicPosts, PostError } from './api/posts';
+export type { PublicPost } from './model/publicPosts';

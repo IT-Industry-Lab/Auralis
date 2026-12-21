@@ -36,7 +36,7 @@ export function Header({
   return (
     <header className={styles.header}>
       <div className={styles.container}>
-        <Link className={styles.logo} href={ROUTES.feed} aria-label="Inctagram home">
+        <Link className={styles.logo} href={ROUTES.home} aria-label="Inctagram home">
           <Image src="/icons/header/logo.svg" alt="Inctagram" width={128} height={36} />
         </Link>
 
