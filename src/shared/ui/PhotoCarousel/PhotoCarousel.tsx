@@ -5,12 +5,14 @@ import { useEffect } from 'react';
 import styles from './PhotoCarousel.module.css';
 
 type Props = {
+  compact?: boolean;
   slides: { src: string; filter?: string }[];
   index: number;
   onSelect: (index: number) => void;
 };
-export function PhotoCarousel({ slides, index, onSelect }: Props) {
-  const [ref, api] = useEmblaCarousel({ loop: false });
+export function PhotoCarousel({ slides, index, onSelect, compact = false }: Props) {
+  const canSlide = slides.length > 1;
+  const [ref, api] = useEmblaCarousel({ loop: compact });
   useEffect(() => {
     if (!api) return;
     const select = () => onSelect(api.selectedScrollSnap());
@@ -31,13 +33,18 @@ export function PhotoCarousel({ slides, index, onSelect }: Props) {
     };
   }, [api, index]);
   return (
-    <div className={styles.carousel} aria-label="Photos">
-      <div ref={ref} className={styles.viewport}>
+    <div className={styles.carousel} data-compact={compact} aria-label="Photos">
+      <div ref={canSlide ? ref : undefined} className={styles.viewport}>
         <div className={styles.track}>
           {slides.map(({ src, filter }, i) => (
             <div className={styles.slide} key={src}>
               <PhotoImage
-                sizes="(max-width: 700px) 90vw, 490px"
+                draggable={canSlide ? undefined : false}
+                sizes={
+                  compact
+                    ? '(max-width: 460px) 100vw, (max-width: 980px) 50vw, 234px'
+                    : '(max-width: 700px) 90vw, 490px'
+                }
                 src={src}
                 alt={`Photo ${i + 1} of ${slides.length}`}
                 filter={filter}
@@ -46,9 +53,9 @@ export function PhotoCarousel({ slides, index, onSelect }: Props) {
           ))}
         </div>
       </div>
-      {slides.length > 1 && (
+      {canSlide && (
         <>
-          {index > 0 && (
+          {(compact || index > 0) && (
             <button
               type="button"
               className={styles.prev}
@@ -58,7 +65,7 @@ export function PhotoCarousel({ slides, index, onSelect }: Props) {
               <Image src="/icons/date-picker/chevron.svg" width={24} height={24} alt="" />
             </button>
           )}
-          {index < slides.length - 1 && (
+          {(compact || index < slides.length - 1) && (
             <button
               type="button"
               className={styles.next}

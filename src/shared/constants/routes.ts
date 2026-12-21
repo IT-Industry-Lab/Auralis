@@ -1,5 +1,6 @@
 export const ROUTES = {
-  feed: '/',
+  home: '/',
+  feed: '/feed',
   create: '/create',
   profile: '/profile',
   profileById: (id: string) => `/profile/${encodeURIComponent(id)}`,

@@ -56,7 +56,7 @@ import { Header } from '@/widgets/Header';
 
 ## Actions and navigation
 
-- The logo links to `ROUTES.feed` (`/`). Its SVG is extracted from the supplied reference and stored
+- The logo links to `ROUTES.home` (`/`). Its SVG is extracted from the supplied reference and stored
   in `public/icons/header/logo.svg`.
 - Log in links to `ROUTES.signIn` (`/sign-in`); Sign up links to the existing `/register` route.
   Both use `next/link` through `Button`'s existing `asChild` API. No buttons and links are nested

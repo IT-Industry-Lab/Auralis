@@ -1,7 +1,5 @@
-export default function HomePage() {
-  return (
-    <main>
-      <h1>Главная страница</h1>
-    </main>
-  );
-}
+import { HomePage } from '@/_pages/home';
+
+export const metadata = { title: 'Home | Inctagram' };
+
+export default HomePage;

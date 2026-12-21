@@ -75,6 +75,8 @@ test('A returning user sees their own menu on the home page and after reload', a
   const page = await open(t, (route) => route.fulfill({ json: viewer }));
   const profile = page.getByRole('link', { name: 'My profile' });
   await profile.waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Feed' }).getAttribute('href'), '/feed');
+  assert.equal(await page.getByRole('link', { name: 'Inctagram home' }).getAttribute('href'), '/');
   await page.reload();
   await profile.waitFor();
   assert.equal(await profile.getAttribute('href'), '/profile/9');

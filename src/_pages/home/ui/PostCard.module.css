@@ -1,0 +1,132 @@
+@property --home-caption-growth {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.card {
+  --photo-slide-height: calc(240px - var(--home-caption-growth) * 1px);
+  --caption-height: calc(3lh + var(--home-caption-growth) * 1px);
+
+  min-width: 0;
+  font-size: var(--text-body-14-size);
+  line-height: var(--text-body-14-line-height);
+}
+
+.author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 12px 8px;
+}
+
+.author h2 {
+  overflow: hidden;
+  font-size: var(--text-h3-size);
+  font-weight: var(--text-h3-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatar {
+  position: relative;
+  display: grid;
+  flex: 0 0 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: var(--color-dark-300);
+  place-items: center;
+}
+
+.avatar img {
+  object-fit: cover;
+}
+
+.card time {
+  display: block;
+  margin-bottom: 3px;
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-line-height);
+  color: var(--color-light-900);
+}
+
+.caption {
+  position: relative;
+  height: var(--caption-height);
+  overflow: clip;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.probe {
+  position: absolute;
+  width: 100%;
+  visibility: hidden;
+}
+
+.full,
+.preview {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.caption p[aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.caption[data-scrollable='true'] .full {
+  max-height: 7lh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-dark-100) transparent;
+}
+
+.caption button {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  border: 0;
+  color: var(--color-accent-300);
+  font: inherit;
+  background: transparent;
+  text-decoration: underline;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.caption button:hover {
+  color: var(--color-accent-100);
+}
+
+.caption button:focus-visible,
+.full:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    transition: --home-caption-growth 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .card[data-expanded='false'] .caption p {
+    transition: visibility 0s 280ms;
+  }
+
+  .caption button span {
+    animation: reveal 320ms ease-out;
+  }
+}
+
+@keyframes reveal {
+  0%,
+  65% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
