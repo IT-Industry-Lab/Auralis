@@ -64,6 +64,16 @@ async function openHome(t) {
   return { page, requestCount: () => requests };
 }
 
+test('UC-1 opens the public profile from the author link', async (t) => {
+  const { page } = await openHome(t);
+  const link = page.getByRole('link', { name: 'Author5', exact: true });
+  assert.equal(await link.getAttribute('href'), '/profile/5');
+  await link.click();
+  await page.waitForURL(origin + '/profile/5');
+  await page.getByRole('heading', { name: 'Author5', level: 1 }).waitFor();
+  assert.equal(await page.getByText('Profile Settings').count(), 0);
+});
+
 test('A single photo stays still during a drag while a gallery can be swiped', async (t) => {
   const { page } = await openHome(t);
   const cards = page.getByRole('article');

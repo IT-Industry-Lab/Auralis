@@ -1,9 +1,15 @@
 import { startTransition, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { findPublicAuthor, getPublicPosts, publicPostsKey, type PublicPost } from '@/entities/post';
 import { useGetMeQuery } from '@/features/auth';
 import { ROUTES } from '@/shared/constants';
 
-export function useProfile(userId: string | undefined, creating: boolean) {
+export function useProfile(
+  userId: string | undefined,
+  creating: boolean,
+  author?: PublicPost['author']
+) {
   const router = useRouter();
   const session = useGetMeQuery();
   const viewer = session.isSuccess ? session.data : null;
@@ -26,13 +32,21 @@ export function useProfile(userId: string | undefined, creating: boolean) {
 
   const id = userId ?? (creating ? viewer?.id : undefined);
   const owner = viewer && viewer.id === id ? viewer : null;
+  // The home page may have refreshed since the server snapshot. Read its cache without polling.
+  const { data: cachedAuthor } = useQuery({
+    queryKey: publicPostsKey,
+    queryFn: ({ signal }) => getPublicPosts(signal),
+    enabled: false,
+    select: (data) => (id ? findPublicAuthor(data.items, id) : undefined),
+  });
+  const publicAuthor = cachedAuthor ?? author;
   return {
     session,
     id,
-    invalidId: id !== undefined && (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))),
     viewerId: viewer?.id,
     owner,
-    name: owner?.name || `User ${id}`,
+    name: publicAuthor?.username || owner?.name || `User ${id}`,
+    avatarUrl: owner?.avatarUrl ?? publicAuthor?.avatarUrl ?? undefined,
     editorSession,
     closeEditor,
   };

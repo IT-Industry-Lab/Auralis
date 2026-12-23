@@ -29,6 +29,13 @@ function parsePublicPost(value: unknown) {
 
 export type PublicPost = ReturnType<typeof parsePublicPost>;
 
+export const publicPostsKey = ['posts', 'public'] as const;
+
+// Until the API exposes a public profile, only recent posts carry author details.
+export function findPublicAuthor(posts: PublicPost[], userId: string) {
+  return posts.find((post) => String(post.authorId) === userId)?.author;
+}
+
 export function parsePublicPosts(data: unknown) {
   if (
     !data ||

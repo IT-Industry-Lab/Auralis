@@ -23,6 +23,7 @@ export function useProfilePosts(id: string, creating: boolean) {
 
   return {
     posts: query.data,
+    publicationCount: query.isSuccess && !hasNextPage ? query.data.length : undefined,
     missing: !query.data && query.error instanceof PostError && query.error.status === 404,
     isPending: query.isPending,
     offline: isPaused,

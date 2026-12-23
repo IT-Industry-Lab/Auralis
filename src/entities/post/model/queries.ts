@@ -1,25 +1,9 @@
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type InfiniteData,
-} from '@tanstack/react-query';
-import {
-  deletePost,
-  getPost,
-  getUserPosts,
-  publishPost,
-  updatePost,
-  type Publication,
-} from '../api/posts';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { deletePost, getPost, publishPost, updatePost, type Publication } from '../api/posts';
 import type { Post } from './post';
+import { profileKey, profilePostsOptions, type ProfilePosts } from './profilePosts';
 
-const profileKey = (authorId: string) => ['posts', 'user', authorId] as const;
 const detailKey = (id: number) => ['posts', 'detail', id] as const;
-
-type PostsPage = Awaited<ReturnType<typeof getUserPosts>>;
-type ProfilePosts = InfiniteData<PostsPage, number | null>;
 
 function selectPosts({ pages }: ProfilePosts) {
   const unique = new Map<number, Post>();
@@ -32,16 +16,7 @@ function selectPosts({ pages }: ProfilePosts) {
 }
 
 export function useUserPosts(authorId: string) {
-  return useInfiniteQuery<PostsPage, Error, Post[], ReturnType<typeof profileKey>, number | null>({
-    queryKey: profileKey(authorId),
-    initialPageParam: null,
-    queryFn: ({ signal, pageParam }) => getUserPosts(authorId, pageParam, signal),
-    getNextPageParam: ({ nextCursor }, _pages, _cursor, cursors) =>
-      cursors.includes(nextCursor) ? null : nextCursor,
-    select: selectPosts,
-    staleTime: 10000,
-    retry: false,
-  });
+  return useInfiniteQuery({ ...profilePostsOptions(authorId), select: selectPosts });
 }
 
 export function usePost(post: Post) {
