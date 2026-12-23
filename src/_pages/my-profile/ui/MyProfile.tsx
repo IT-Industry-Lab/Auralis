@@ -1,3 +1,6 @@
+'use client';
+
+import type { PublicPost } from '@/entities/post';
 import { PhotoImage } from '@/shared/ui/PhotoCarousel';
 import { CreatePost } from '@/features/create-post';
 import { getAccessToken } from '@/features/auth';
@@ -25,7 +28,13 @@ function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: Pr
       <header className={styles.header}>
         <div className={styles.avatar}>
           {avatarUrl ? (
-            <PhotoImage key={avatarUrl} src={avatarUrl} sizes="204px" alt={name} />
+            <PhotoImage
+              key={avatarUrl}
+              src={avatarUrl}
+              sizes="204px"
+              alt={name}
+              fallback={name.slice(0, 1).toUpperCase()}
+            />
           ) : (
             <span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
           )}
@@ -37,7 +46,23 @@ function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: Pr
               Profile Settings
             </Button>
           )}
-          {aboutMe && <p>{aboutMe}</p>}
+          <dl className={styles.stats}>
+            <div>
+              <dt>Following</dt>
+              <dd>—</dd>
+            </div>
+            <div>
+              <dt>Followers</dt>
+              <dd>—</dd>
+            </div>
+            <div>
+              <dt>Publications</dt>
+              <dd>{grid.publicationCount ?? '—'}</dd>
+            </div>
+          </dl>
+          <p className={aboutMe ? undefined : styles.placeholder}>
+            {aboutMe || 'No description available.'}
+          </p>
         </div>
       </header>
       {grid.isPending && !grid.offline && (
@@ -54,7 +79,7 @@ function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: Pr
             <PhotoImage
               key={post.images[0].url}
               src={post.images[0].url}
-              alt={`Open post by ${name}: ${post.description || new Date(post.createdAt).toLocaleString()}`}
+              alt={`Open post by ${name}: ${post.description || post.createdAt.slice(0, 10)}`}
               sizes="(max-width: 600px) 50vw, 234px"
               onOpen={() => grid.selectPost(post.id)}
             />
@@ -91,12 +116,20 @@ function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: Pr
   );
 }
 
-export function MyProfile({ userId, creating = false }: { userId?: string; creating?: boolean }) {
-  const { session, id, invalidId, viewerId, owner, name, editorSession, closeEditor } = useProfile(
+export function MyProfile({
+  userId,
+  creating = false,
+  author,
+}: {
+  userId?: string;
+  creating?: boolean;
+  author?: PublicPost['author'];
+}) {
+  const { session, id, viewerId, owner, name, avatarUrl, editorSession, closeEditor } = useProfile(
     userId,
-    creating
+    creating,
+    author
   );
-  if (invalidId) return <p role="alert">Profile not found.</p>;
   if (!id && session.isError)
     return (
       <Button onClick={() => void session.refetch()}>
@@ -111,7 +144,7 @@ export function MyProfile({ userId, creating = false }: { userId?: string; creat
         id={id}
         viewerId={viewerId}
         name={name}
-        avatarUrl={owner?.avatarUrl}
+        avatarUrl={avatarUrl}
         aboutMe={owner?.aboutMe}
         creating={creating}
       />

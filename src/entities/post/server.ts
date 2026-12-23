@@ -1,7 +1,7 @@
 import { cacheLife } from 'next/cache';
-import { getPublicPosts } from '@/entities/post';
+import { getPublicPosts } from './api/posts';
 
-export async function getInitialPosts() {
+export async function getCachedPublicPosts() {
   'use cache';
   cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
 
@@ -10,7 +10,7 @@ export async function getInitialPosts() {
   } catch (error) {
     // Keep the page available during API outages. The client can retry immediately.
     console.error(
-      'Could not generate the public home page',
+      'Could not fetch public posts',
       error instanceof Error ? error.message : 'Unknown error'
     );
     return null;

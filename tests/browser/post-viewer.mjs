@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-export const origin = 'http://127.0.0.1:3000';
+export const origin = process.env.AURALIS_ORIGIN ?? 'http://127.0.0.1:3000';
 
 export async function setup(t, detailAuthorId = 9, count = 1) {
   const browser = await chromium.launch({ channel: 'chrome' });

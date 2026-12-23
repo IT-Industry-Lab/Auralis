@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { type CSSProperties, useState } from 'react';
+import { ROUTES } from '@/shared/constants';
 import type { PublicPost } from '@/entities/post';
 import { PhotoCarousel, PhotoImage } from '@/shared/ui/PhotoCarousel';
 import { formatPostTime } from '../lib/formatPostTime';
@@ -30,7 +32,9 @@ export function PostCard({ post, now }: { post: PublicPost; now: number }) {
             initial
           )}
         </span>
-        <h2>{username}</h2>
+        <h2>
+          <Link href={ROUTES.profileById(String(post.authorId))}>{username}</Link>
+        </h2>
       </div>
       <time dateTime={post.createdAt}>{formatPostTime(post.createdAt, now)}</time>
       {post.description && (
