@@ -17,6 +17,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         languageValue="en"
       />
       <div className={styles.workspace}>
+        {isPending && <div className={styles['pending-nav']} aria-hidden="true" />}
         {user && <AppSidebar key={user.id} user={user} />}
         {children}
       </div>

@@ -19,6 +19,17 @@
   margin-inline: auto;
 }
 
+.workspace:has(aside) {
+  --sidebar-offset: min(200px, 100vw - 1072px);
+}
+
+.pending-nav {
+  flex: 0 0 220px;
+  border-right: 1px solid var(--color-dark-300);
+  background: repeating-linear-gradient(var(--color-dark-500) 0 24px, transparent 24px 48px)
+    var(--layout-start) 72px / 116px 216px no-repeat;
+}
+
 .main {
   flex: 1;
   min-width: 0;
@@ -88,6 +99,12 @@
 
   .workspace {
     flex-direction: column-reverse;
+  }
+
+  .pending-nav {
+    flex-basis: 60px;
+    background: var(--color-dark-500);
+    border: 0;
   }
 
   .main {

@@ -100,9 +100,15 @@ test('Profile scrolls independently and keeps its position across the post dialo
   const scrollTop = await main.evaluate((el) => el.scrollTop);
   assert.ok(scrollTop > 0);
   await covers.first().click();
+  await page.waitForURL(origin + '/profile/9?postId=100');
   await page.getByRole('dialog', { name: 'My post', exact: true }).waitFor();
   assert.equal(await main.evaluate((el) => getComputedStyle(el).overflowY), 'hidden');
   await page.getByRole('button', { name: 'Close post' }).click();
+  await page.waitForURL(origin + '/profile/9');
+  await page.goForward();
+  await page.getByRole('dialog', { name: 'My post' }).waitFor();
+  await page.goBack();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
   assert.equal(await main.evaluate((el) => el.scrollTop), scrollTop);
 });
 
