@@ -43,6 +43,10 @@ async function openHome(t) {
   await page.route('**/*', (route) => {
     const request = route.request();
     const url = new URL(request.url());
+    if (url.pathname === '/api/v1/posts/5') {
+      assert.equal(request.headers().authorization, undefined);
+      return route.fulfill({ json: post(5) });
+    }
     if (url.pathname.endsWith('/posts/public')) {
       assert.equal(url.searchParams.get('limit'), '4');
       assert.equal(request.headers().authorization, undefined);
@@ -72,6 +76,23 @@ test('UC-1 opens the public profile from the author link', async (t) => {
   await page.waitForURL(origin + '/profile/5');
   await page.getByRole('heading', { name: 'Author5', level: 1 }).waitFor();
   assert.equal(await page.getByText('Profile Settings').count(), 0);
+});
+
+test('UC-2 opens a gallery from home and returns to the same card on close', async (t) => {
+  const { page } = await openHome(t);
+  const link = page.getByRole('link', { name: 'Open post by Author5' }).first();
+  assert.equal(await link.getAttribute('href'), '/profile/5?postId=5');
+  await link.click();
+  await page.waitForURL(origin + '/profile/5?postId=5');
+  const dialog = page.getByRole('dialog', { name: 'Post', exact: true });
+  await dialog.getByRole('button', { name: 'Next photo' }).click();
+  await dialog.getByRole('button', { name: 'Close post' }).click();
+  await page.waitForURL(origin + '/');
+  await link.waitFor();
+  await page.goForward();
+  await dialog.waitFor();
+  await page.keyboard.press('Escape');
+  await page.waitForURL(origin + '/');
 });
 
 test('A single photo stays still during a drag while a gallery can be swiped', async (t) => {

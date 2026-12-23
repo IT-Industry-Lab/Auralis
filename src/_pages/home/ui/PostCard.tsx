@@ -1,9 +1,9 @@
 import Link from 'next/link';
+import { openPost } from '@/widgets/post-viewer';
 import { type CSSProperties, useState } from 'react';
 import { ROUTES } from '@/shared/constants';
-import type { PublicPost } from '@/entities/post';
+import { formatPostTime, type PublicPost } from '@/entities/post';
 import { PhotoCarousel, PhotoImage } from '@/shared/ui/PhotoCarousel';
-import { formatPostTime } from '../lib/formatPostTime';
 import { usePostPreview } from '../model/usePostPreview';
 import styles from './PostCard.module.css';
 
@@ -20,6 +20,11 @@ export function PostCard({ post, now }: { post: PublicPost; now: number }) {
     <article className={styles.card} data-expanded={expanded} style={sizing}>
       <PhotoCarousel
         compact
+        photoLink={{
+          href: ROUTES.post(String(post.authorId), post.id),
+          label: `Open post by ${username}`,
+          onOpen: () => openPost(String(post.authorId), post.id),
+        }}
         slides={post.images.map(({ url }) => ({ src: url }))}
         index={index}
         onSelect={setIndex}

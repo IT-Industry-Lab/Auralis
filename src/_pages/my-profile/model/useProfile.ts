@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { findPublicAuthor, getPublicPosts, publicPostsKey, type PublicPost } from '@/entities/post';
 import { useGetMeQuery } from '@/features/auth';
 import { ROUTES } from '@/shared/constants';
+import { useHydrated } from '@/shared/lib/useHydrated';
 
 export function useProfile(
   userId: string | undefined,
@@ -12,14 +13,15 @@ export function useProfile(
 ) {
   const router = useRouter();
   const session = useGetMeQuery();
-  const viewer = session.isSuccess ? session.data : null;
+  const hydrated = useHydrated();
+  const viewer = hydrated && session.isSuccess ? session.data : null;
   const [editorSession, setEditorSession] = useState(0);
 
   useEffect(() => {
-    if (userId !== undefined || !session.isSuccess || session.isFetching) return;
+    if (!hydrated || userId !== undefined || !session.isSuccess || session.isFetching) return;
     if (!viewer) router.replace(ROUTES.signIn);
     else if (!creating) router.replace(ROUTES.profileById(viewer.id));
-  }, [userId, session.isSuccess, session.isFetching, viewer, creating, router]);
+  }, [hydrated, userId, session.isSuccess, session.isFetching, viewer, creating, router]);
 
   function closeEditor() {
     if (!viewer) return;
@@ -42,6 +44,7 @@ export function useProfile(
   const publicAuthor = cachedAuthor ?? author;
   return {
     session,
+    checking: !hydrated || session.isPending,
     id,
     viewerId: viewer?.id,
     owner,
