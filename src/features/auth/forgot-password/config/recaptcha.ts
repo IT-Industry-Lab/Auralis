@@ -1,1 +1,2 @@
-export const RECAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim() ?? '';
+export const RECAPTCHA_SITE_KEY =
+  process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim() || '6LdjKC8uAAAAAExkaiGfQ0dbV0PV4E7WmoN6uDjO';

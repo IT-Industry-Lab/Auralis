@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const origin = 'http://127.0.0.1:3000';
+const origin = process.env.AURALIS_ORIGIN ?? 'http://127.0.0.1:3000';
 
 async function setup(t, authorId = 9) {
   const browser = await chromium.launch({ channel: 'chrome' });
@@ -241,7 +241,8 @@ test('UC-1 publishes multipart photos, displays API posts and always reopens an 
   api.failedPhotoRequests = 2;
   await covers.first().press('Enter');
   const viewer = dialog('My post');
-  await viewer.getByText('Author', { exact: true }).waitFor();
+  await viewer.locator('header').getByText('Author', { exact: true }).waitFor();
+  await viewer.locator('p').getByText('Author', { exact: true }).waitFor();
   await viewer.getByText('Second post', { exact: true }).waitFor();
   const firstDot = button('Show photo 1');
   assert.equal(await firstDot.getAttribute('aria-pressed'), 'true');

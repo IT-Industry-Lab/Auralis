@@ -1,13 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { PostError, useUserPosts } from '@/entities/post';
 
-export function useProfilePosts(id: string, creating: boolean) {
+export function useProfilePosts(id: string, paused: boolean) {
   const query = useUserPosts(id);
   const { fetchNextPage, hasNextPage, isFetching, isError, isPaused } = query;
-  const [selectedId, selectPost] = useState<number | null>(null);
-  const selectedPost = query.data?.find((post) => post.id === selectedId);
-  const autoLoad =
-    hasNextPage && !isFetching && !isError && !isPaused && !creating && !selectedPost;
+  const autoLoad = hasNextPage && !isFetching && !isError && !isPaused && !paused;
 
   const sentinel = useCallback(
     (element: HTMLDivElement | null) => {
@@ -23,6 +20,7 @@ export function useProfilePosts(id: string, creating: boolean) {
 
   return {
     posts: query.data,
+    publicationCount: query.isSuccess && !hasNextPage ? query.data.length : undefined,
     missing: !query.data && query.error instanceof PostError && query.error.status === 404,
     isPending: query.isPending,
     offline: isPaused,
@@ -33,8 +31,6 @@ export function useProfilePosts(id: string, creating: boolean) {
     retry: () =>
       query.isFetchNextPageError ? fetchNextPage({ cancelRefetch: false }) : query.refetch(),
     loadMore: () => fetchNextPage({ cancelRefetch: false }),
-    selectedPost,
-    selectPost,
     sentinel,
   };
 }

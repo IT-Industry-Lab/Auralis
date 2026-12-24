@@ -22,7 +22,27 @@
 }
 
 .slide img {
-  object-fit: contain;
+  object-fit: var(--photo-slide-fit, contain);
+}
+
+.photo-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.photo-link:focus-visible {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: -2px;
+}
+
+.carousel[data-compact='true'] .slide {
+  height: var(--photo-slide-height, 240px);
+  aspect-ratio: auto;
+}
+
+.carousel[data-compact='true'] .slide img {
+  object-fit: cover;
 }
 
 .open,
@@ -46,6 +66,12 @@
 .skeleton {
   overflow: hidden;
   background: var(--color-dark-500);
+}
+
+@media (scripting: none) {
+  .skeleton {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -75,6 +101,7 @@
 
 .unavailable {
   display: grid;
+  z-index: 2;
   place-items: center;
   background: var(--color-dark-500);
 }
@@ -96,8 +123,9 @@
 .next,
 .dots {
   position: absolute;
+  z-index: 2;
   color: white;
-  background: rgb(0 0 0 / 65%);
+  background: var(--photo-control-bg, rgb(0 0 0 / 65%));
   border: 0;
   border-radius: 3px;
 }
@@ -109,8 +137,8 @@
   display: grid;
   place-items: center;
   padding: 0;
-  width: 32px;
-  height: 32px;
+  width: var(--photo-arrow-size, 32px);
+  height: var(--photo-arrow-size, 32px);
   cursor: pointer;
 }
 
@@ -154,4 +182,35 @@
 
 .dots button[aria-pressed='true']::after {
   background: var(--color-accent-500);
+}
+
+.carousel[data-compact='true'] {
+  .prev,
+  .next {
+    width: 24px;
+    height: 24px;
+  }
+
+  .prev {
+    left: 4px;
+  }
+
+  .next {
+    right: 4px;
+  }
+
+  .prev img,
+  .next img {
+    width: 16px;
+    height: 16px;
+  }
+
+  .dots {
+    bottom: 4px;
+    padding: 0 4px;
+  }
+
+  .dots button {
+    width: 14px;
+  }
 }

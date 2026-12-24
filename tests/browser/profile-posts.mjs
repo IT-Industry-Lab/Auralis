@@ -100,9 +100,15 @@ test('Profile scrolls independently and keeps its position across the post dialo
   const scrollTop = await main.evaluate((el) => el.scrollTop);
   assert.ok(scrollTop > 0);
   await covers.first().click();
+  await page.waitForURL(origin + '/profile/9?postId=100');
   await page.getByRole('dialog', { name: 'My post', exact: true }).waitFor();
   assert.equal(await main.evaluate((el) => getComputedStyle(el).overflowY), 'hidden');
   await page.getByRole('button', { name: 'Close post' }).click();
+  await page.waitForURL(origin + '/profile/9');
+  await page.goForward();
+  await page.getByRole('dialog', { name: 'My post' }).waitFor();
+  await page.goBack();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
   assert.equal(await main.evaluate((el) => el.scrollTop), scrollTop);
 });
 
@@ -140,10 +146,13 @@ test('UC-4 opens the owner profile by ID, loads 8 + 8 + 1 and stops', async (t) 
   );
   await covers.nth(7).waitFor();
   assert.equal(await covers.count(), 8);
+  const stats = page.locator('main dl dd');
+  assert.deepEqual(await stats.allTextContents(), ['—', '—', '—']);
   await page.keyboard.press('End');
   await covers.nth(15).waitFor();
   await page.keyboard.press('End');
   await covers.nth(16).waitFor();
+  assert.deepEqual(await stats.allTextContents(), ['—', '—', '17']);
   assert.deepEqual(requests, [null, '86', '70']);
   assert.equal(await page.getByText('Load more posts').count(), 0);
   assert.deepEqual(
@@ -181,6 +190,7 @@ test('UC-4 keeps previous posts on failure and retries the same cursor', async (
 test('UC-4 handles empty profiles and rejects invalid IDs before fetching', async (t) => {
   const { page, requests } = await open(t, { count: 0 });
   await page.getByText('No posts yet.').waitFor();
+  assert.equal(await page.locator('main dl dd').last().textContent(), '0');
   await page.goto(origin + '/profile/invalid');
   await page.getByText('Profile not found.').waitFor();
   assert.deepEqual(requests, [null]);

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useSyncExternalStore } from 'react';
+import { useHydrated } from '@/shared/lib/useHydrated';
 
 import { ROUTES } from '@/shared/constants';
 import { Button } from '@/shared/ui/Button';
@@ -18,10 +18,6 @@ export type HeaderProps = {
   onNotificationsClick?: () => void;
 };
 
-const subscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
-
 export function Header({
   isAuthenticated,
   languageOptions,
@@ -29,18 +25,20 @@ export function Header({
   onLanguageChange = () => {},
   onNotificationsClick,
 }: HeaderProps) {
-  const isBrowser = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
-
-  if (!isBrowser) return null;
+  const hydrated = useHydrated();
+  if (!hydrated) return null;
 
   return (
     <header className={styles.header}>
       <div className={styles.container}>
-        <Link className={styles.logo} href={ROUTES.feed} aria-label="Inctagram home">
+        <Link className={styles.logo} href={ROUTES.home} aria-label="Inctagram home">
           <Image src="/icons/header/logo.svg" alt="Inctagram" width={128} height={36} />
         </Link>
 
         <div className={styles.actions}>
+          {isAuthenticated === undefined && (
+            <span className={styles.pending} role="status" aria-label="Checking session" />
+          )}
           {isAuthenticated && (
             // Temporary placeholder: delegates clicks to the parent; no notification logic is implemented.
             <button

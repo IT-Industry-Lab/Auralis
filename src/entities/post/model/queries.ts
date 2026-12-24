@@ -1,25 +1,15 @@
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type InfiniteData,
-} from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   deletePost,
-  getPost,
-  getUserPosts,
   publishPost,
   updatePost,
+  type getPublicPosts,
   type Publication,
 } from '../api/posts';
+import { detailKey, postDetailsOptions } from './postDetails';
+import { publicPostsKey } from './publicPosts';
 import type { Post } from './post';
-
-const profileKey = (authorId: string) => ['posts', 'user', authorId] as const;
-const detailKey = (id: number) => ['posts', 'detail', id] as const;
-
-type PostsPage = Awaited<ReturnType<typeof getUserPosts>>;
-type ProfilePosts = InfiniteData<PostsPage, number | null>;
+import { profileKey, profilePostsOptions, type ProfilePosts } from './profilePosts';
 
 function selectPosts({ pages }: ProfilePosts) {
   const unique = new Map<number, Post>();
@@ -32,30 +22,12 @@ function selectPosts({ pages }: ProfilePosts) {
 }
 
 export function useUserPosts(authorId: string) {
-  return useInfiniteQuery<PostsPage, Error, Post[], ReturnType<typeof profileKey>, number | null>({
-    queryKey: profileKey(authorId),
-    initialPageParam: null,
-    queryFn: ({ signal, pageParam }) => getUserPosts(authorId, pageParam, signal),
-    getNextPageParam: ({ nextCursor }, _pages, _cursor, cursors) =>
-      cursors.includes(nextCursor) ? null : nextCursor,
-    select: selectPosts,
-    staleTime: 10000,
-    retry: false,
-  });
+  return useInfiniteQuery({ ...profilePostsOptions(authorId), select: selectPosts });
 }
 
-export function usePost(post: Post) {
-  return useQuery({
-    queryKey: detailKey(post.id),
-    queryFn: async ({ signal }) => {
-      const detail = await getPost(post.id, signal);
-      if (detail.authorId !== post.authorId) throw new Error('Unexpected author');
-      return detail;
-    },
-    initialData: post,
-    staleTime: 0,
-    retry: false,
-  });
+export function usePost(id: number) {
+  // Hydrate the first view, but recheck availability when a closed post is reopened.
+  return useQuery({ ...postDetailsOptions(id), gcTime: 0 });
 }
 
 export function useUpdatePost(post: Post, getAccessToken: () => string | null) {
@@ -78,6 +50,16 @@ export function useUpdatePost(post: Post, getAccessToken: () => string | null) {
         client.cancelQueries({ queryKey: profile }),
       ]);
       client.setQueryData(detail, updated);
+      client.setQueryData<Awaited<ReturnType<typeof getPublicPosts>>>(
+        publicPostsKey,
+        (home) =>
+          home && {
+            ...home,
+            items: home.items.map((item) =>
+              item.id === updated.id ? { ...item, ...updated } : item
+            ),
+          }
+      );
       client.setQueryData<ProfilePosts>(
         profile,
         (posts) =>
@@ -104,7 +86,8 @@ export function useDeletePostMutation(post: Post, getAccessToken: () => string |
       // A 404 also means the cached post is no longer available.
       const profile = profileKey(String(post.authorId));
       await client.cancelQueries({ queryKey: profile });
-      client.removeQueries({ queryKey: detailKey(post.id), exact: true });
+      client.setQueryData(detailKey(post.id), null);
+      void client.invalidateQueries({ queryKey: publicPostsKey });
       const posts = client.getQueryData<ProfilePosts>(profile);
       if (!posts) return;
       client.setQueryData<ProfilePosts>(profile, {

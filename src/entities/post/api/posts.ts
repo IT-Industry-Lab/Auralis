@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '@/shared/api';
 import { parsePost } from '../model/post';
+import { parsePublicPosts } from '../model/publicPosts';
 
 const postsUrl = `${API_BASE_URL}/posts`;
 export const profileLimit = 8;
@@ -19,6 +20,11 @@ async function read(path: string, signal: AbortSignal): Promise<unknown> {
   });
   if (!response.ok) throw new PostError(response.status);
   return response.json();
+}
+
+export async function getPublicPosts(signal: AbortSignal) {
+  const data = await read('/public?limit=4', signal);
+  return { ...parsePublicPosts(data), fetchedAt: Date.now() };
 }
 
 export async function getUserPosts(authorId: string, cursor: number | null, signal: AbortSignal) {

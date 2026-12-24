@@ -1,23 +1,36 @@
+'use client';
+
+import type { PublicPost } from '@/entities/post';
 import { PhotoImage } from '@/shared/ui/PhotoCarousel';
 import { CreatePost } from '@/features/create-post';
 import { getAccessToken } from '@/features/auth';
 import { Button } from '@/shared/ui/Button';
 import { useProfile } from '../model/useProfile';
 import { useProfilePosts } from '../model/useProfilePosts';
-import { PostViewer } from './PostViewer';
+import { openPost, PostViewer, usePostNavigation } from '@/widgets/post-viewer';
 import styles from './MyProfile.module.css';
 
 type ProfileProps = {
   id: string;
   name: string;
   viewerId: string | undefined;
+  checking: boolean;
   avatarUrl?: string;
   aboutMe?: string;
   creating: boolean;
 };
 
-function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: ProfileProps) {
-  const { sentinel, ...grid } = useProfilePosts(id, creating);
+function ProfileContent({
+  id,
+  name,
+  viewerId,
+  checking,
+  avatarUrl,
+  aboutMe,
+  creating,
+}: ProfileProps) {
+  const { postId, closePost } = usePostNavigation();
+  const { sentinel, ...grid } = useProfilePosts(id, creating || postId !== undefined);
   if (grid.missing) return <p role="alert">Profile not found.</p>;
 
   return (
@@ -25,7 +38,13 @@ function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: Pr
       <header className={styles.header}>
         <div className={styles.avatar}>
           {avatarUrl ? (
-            <PhotoImage key={avatarUrl} src={avatarUrl} sizes="204px" alt={name} />
+            <PhotoImage
+              key={avatarUrl}
+              src={avatarUrl}
+              sizes="204px"
+              alt={name}
+              fallback={name.slice(0, 1).toUpperCase()}
+            />
           ) : (
             <span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
           )}
@@ -37,7 +56,23 @@ function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: Pr
               Profile Settings
             </Button>
           )}
-          {aboutMe && <p>{aboutMe}</p>}
+          <dl className={styles.stats}>
+            <div>
+              <dt>Following</dt>
+              <dd>—</dd>
+            </div>
+            <div>
+              <dt>Followers</dt>
+              <dd>—</dd>
+            </div>
+            <div>
+              <dt>Publications</dt>
+              <dd>{grid.publicationCount ?? '—'}</dd>
+            </div>
+          </dl>
+          <p className={aboutMe ? undefined : styles.placeholder}>
+            {aboutMe || 'No description available.'}
+          </p>
         </div>
       </header>
       {grid.isPending && !grid.offline && (
@@ -54,9 +89,9 @@ function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: Pr
             <PhotoImage
               key={post.images[0].url}
               src={post.images[0].url}
-              alt={`Open post by ${name}: ${post.description || new Date(post.createdAt).toLocaleString()}`}
+              alt={`Open post by ${name}: ${post.description || post.createdAt.slice(0, 10)}`}
               sizes="(max-width: 600px) 50vw, 234px"
-              onOpen={() => grid.selectPost(post.id)}
+              onOpen={() => openPost(id, post.id)}
             />
           </div>
         ))}
@@ -78,25 +113,34 @@ function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: Pr
           )
         )}
       </div>
-      {grid.selectedPost && !creating && (
+      {postId !== undefined && !creating && (
         <PostViewer
-          key={`${viewerId}-${grid.selectedPost.id}`}
-          post={grid.selectedPost}
+          key={postId}
+          postId={postId}
+          authorId={id}
+          preview={grid.posts?.find((post) => post.id === postId)}
           viewerId={viewerId}
+          checking={checking}
           authorName={name}
-          onClose={() => grid.selectPost(null)}
+          avatarUrl={avatarUrl}
+          onClose={closePost}
         />
       )}
     </section>
   );
 }
 
-export function MyProfile({ userId, creating = false }: { userId?: string; creating?: boolean }) {
-  const { session, id, invalidId, viewerId, owner, name, editorSession, closeEditor } = useProfile(
-    userId,
-    creating
-  );
-  if (invalidId) return <p role="alert">Profile not found.</p>;
+export function MyProfile({
+  userId,
+  creating = false,
+  author,
+}: {
+  userId?: string;
+  creating?: boolean;
+  author?: PublicPost['author'];
+}) {
+  const { session, checking, id, viewerId, owner, name, avatarUrl, editorSession, closeEditor } =
+    useProfile(userId, creating, author);
   if (!id && session.isError)
     return (
       <Button onClick={() => void session.refetch()}>
@@ -110,8 +154,9 @@ export function MyProfile({ userId, creating = false }: { userId?: string; creat
         key={`profile-${id}`}
         id={id}
         viewerId={viewerId}
+        checking={checking}
         name={name}
-        avatarUrl={owner?.avatarUrl}
+        avatarUrl={avatarUrl}
         aboutMe={owner?.aboutMe}
         creating={creating}
       />

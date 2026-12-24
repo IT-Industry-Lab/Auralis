@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ROUTES } from '@/shared/constants';
 import {
   Bookmark,
   BookmarkOutline,
@@ -26,7 +27,7 @@ export const linksData: NavItem[] = [
   {
     id: 1,
     title: 'Feed',
-    path: '/',
+    path: ROUTES.feed,
 
     icon: <HomeOutline />,
     iconActive: <Home />,

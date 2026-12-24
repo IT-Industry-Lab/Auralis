@@ -1,4 +1,5 @@
 export type { Post } from './model/post';
+export { formatPostTime } from './model/formatPostTime';
 export {
   usePost,
   useUserPosts,
@@ -6,4 +7,7 @@ export {
   useUpdatePost,
   useDeletePostMutation,
 } from './model/queries';
-export { PostError } from './api/posts';
+export { getPublicPosts, PostError } from './api/posts';
+export { findPublicAuthor, publicPostsKey, type PublicPost } from './model/publicPosts';
+export { profilePostsOptions } from './model/profilePosts';
+export { parsePostId, postDetailsOptions } from './model/postDetails';
