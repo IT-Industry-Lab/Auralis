@@ -7,11 +7,33 @@ type PostImage = {
 export type Post = {
   id: number;
   authorId: number;
+  author?: { username: string | null; avatarUrl: string | null };
   createdAt: string;
   updatedAt: string;
   description: string | null;
   images: PostImage[];
 };
+
+function parseAuthor(author: unknown, authorId: number) {
+  if (
+    !author ||
+    typeof author !== 'object' ||
+    !('id' in author) ||
+    author.id !== authorId ||
+    !('username' in author) ||
+    (author.username !== null && typeof author.username !== 'string')
+  ) {
+    throw new Error('Invalid post author');
+  }
+  const avatarUrl =
+    'avatarUrl' in author &&
+    typeof author.avatarUrl === 'string' &&
+    /^https?:\/\//i.test(author.avatarUrl) &&
+    URL.canParse(author.avatarUrl)
+      ? author.avatarUrl
+      : null;
+  return { username: author.username?.trim() || null, avatarUrl };
+}
 
 function isImage(value: unknown): value is PostImage {
   return (
@@ -54,6 +76,7 @@ export function parsePost(value: unknown): Post {
   return {
     id,
     authorId,
+    ...('author' in value && { author: parseAuthor(value.author, authorId) }),
     description,
     createdAt,
     updatedAt,

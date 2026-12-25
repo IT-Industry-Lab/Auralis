@@ -49,14 +49,15 @@ export function useUpdatePost(post: Post, getAccessToken: () => string | null) {
         client.cancelQueries({ queryKey: detail }),
         client.cancelQueries({ queryKey: profile }),
       ]);
-      client.setQueryData(detail, updated);
+      // PUT may omit the public author returned by GET.
+      client.setQueryData<Post>(detail, (previous) => ({ ...previous, ...updated }));
       client.setQueryData<Awaited<ReturnType<typeof getPublicPosts>>>(
         publicPostsKey,
         (home) =>
           home && {
             ...home,
             items: home.items.map((item) =>
-              item.id === updated.id ? { ...item, ...updated } : item
+              item.id === updated.id ? { ...item, ...updated, author: item.author } : item
             ),
           }
       );

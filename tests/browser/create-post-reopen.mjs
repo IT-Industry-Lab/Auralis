@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import { publicProfile } from './profile-fixture.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const origin = process.env.AURALIS_ORIGIN ?? 'http://127.0.0.1:3000';
@@ -34,6 +35,9 @@ async function setup(t, authorId = 9) {
         return route.abort('failed');
       }
       return route.fulfill(files.get(url.href));
+    }
+    if (url.pathname === '/api/v1/users/' + authorId + '/profile') {
+      return route.fulfill({ json: publicProfile(authorId, 'Author', items.length) });
     }
     if (url.pathname === '/api/v1/posts/user/' + authorId) {
       assert.equal(url.search, '?limit=8');
@@ -147,6 +151,7 @@ test('UC-1 reopens Create without duplicate keys when the editor session matches
   await addPhotos('First post', ['green']);
   await button('Publish').click();
   await page.waitForURL(origin + '/profile/1');
+  await page.locator('main dl:visible dd').last().filter({ hasText: /^1$/ }).waitFor();
   await openCreate();
   assert.equal(api.attempts, 1);
   assert.deepEqual(warnings, []);
@@ -407,7 +412,7 @@ test('UC-1 uploads ten photos in order with independent crops and filters across
   assert.equal(new Set(result.rgb).size, 1);
   await page.evaluate(() => localStorage.removeItem('auralis.accessToken'));
   await page.reload();
-  await button('Open post by User 9: Ten photos').waitFor();
+  await button('Open post by Author: Ten photos').waitFor();
   await page.goto(origin + '/profile');
   await page.waitForURL(origin + '/sign-in');
   await page.evaluate(() => localStorage.setItem('auralis.accessToken', 'test-session'));

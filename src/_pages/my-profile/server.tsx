@@ -1,37 +1,29 @@
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
-import {
-  findPublicAuthor,
-  parsePostId,
-  PostError,
-  postDetailsOptions,
-  profilePostsOptions,
-} from '@/entities/post';
-import { getCachedPublicPosts } from '@/entities/post/server';
+import { notFound } from 'next/navigation';
+import { parsePostId, postDetailsOptions, profilePostsOptions } from '@/entities/post';
+import { publicProfileOptions } from '@/entities/user';
 import { MyProfile } from './ui/MyProfile';
 
 export async function PublicProfile({ params, searchParams }: PageProps<'/profile/[userId]'>) {
   const [{ userId }, search] = await Promise.all([params, searchParams]);
   if (!/^[1-9]\d*$/.test(userId) || !Number.isSafeInteger(Number(userId))) {
-    return <p role="alert">Profile not found.</p>;
+    notFound();
   }
 
   const client = new QueryClient();
-  const options = profilePostsOptions(userId);
+  const profile = publicProfileOptions(userId);
   const postId = parsePostId(search.postId);
-  const [recent] = await Promise.all([
-    getCachedPublicPosts(),
-    client.prefetchInfiniteQuery(options),
+  await Promise.all([
+    client.prefetchQuery(profile),
+    client.prefetchInfiniteQuery(profilePostsOptions(userId)),
     postId && client.prefetchQuery(postDetailsOptions(postId)),
   ]);
-  const error = client.getQueryState(options.queryKey)?.error;
-  if (error instanceof PostError && error.status === 404) {
-    return <p role="alert">Profile not found.</p>;
-  }
+  if (client.getQueryData(profile.queryKey) === null) notFound();
 
   // Only successful public queries are dehydrated. On network failure the browser can retry.
   return (
     <HydrationBoundary state={dehydrate(client)}>
-      <MyProfile userId={userId} author={findPublicAuthor(recent?.items ?? [], userId)} />
+      <MyProfile userId={userId} />
     </HydrationBoundary>
   );
 }
