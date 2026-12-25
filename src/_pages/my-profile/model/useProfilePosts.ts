@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { PostError, useUserPosts } from '@/entities/post';
+import { useUserPosts } from '@/entities/post';
 
 export function useProfilePosts(id: string, paused: boolean) {
   const query = useUserPosts(id);
@@ -20,8 +20,6 @@ export function useProfilePosts(id: string, paused: boolean) {
 
   return {
     posts: query.data,
-    publicationCount: query.isSuccess && !hasNextPage ? query.data.length : undefined,
-    missing: !query.data && query.error instanceof PostError && query.error.status === 404,
     isPending: query.isPending,
     offline: isPaused,
     loadingMore: query.isFetchingNextPage,

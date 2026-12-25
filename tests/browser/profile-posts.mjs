@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import { origin } from './post-viewer.mjs';
+import { publicProfile } from './profile-fixture.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -41,12 +42,26 @@ async function open(t, { viewer, count = 17, path = '/profile/9', failOnce = fal
       return route.fulfill({
         json: {
           id: viewer,
-          name: 'Alice',
+          name: 'Private name',
           email: 'private@example.test',
-          aboutMe: 'About Alice',
+          aboutMe: 'Private biography',
           avatarUrl: origin + '/photo/avatar',
         },
       });
+    }
+    if (url.pathname === '/api/v1/users/9/profile') {
+      assert.equal(req.headers().authorization, undefined);
+      return route.fulfill({
+        json: {
+          ...publicProfile(9, 'Alice', count),
+          aboutMe: 'About Alice',
+          followingCount: 3,
+          followersCount: 7,
+        },
+      });
+    }
+    if (url.pathname === '/api/v1/users/11/profile') {
+      return route.fulfill({ json: publicProfile(11, 'Bob', 0) });
     }
     if (url.pathname.startsWith('/photo/')) {
       return route.fulfill({
@@ -147,12 +162,12 @@ test('UC-4 opens the owner profile by ID, loads 8 + 8 + 1 and stops', async (t) 
   await covers.nth(7).waitFor();
   assert.equal(await covers.count(), 8);
   const stats = page.locator('main dl dd');
-  assert.deepEqual(await stats.allTextContents(), ['—', '—', '—']);
+  assert.deepEqual(await stats.allTextContents(), ['3', '7', '17']);
   await page.keyboard.press('End');
   await covers.nth(15).waitFor();
   await page.keyboard.press('End');
   await covers.nth(16).waitFor();
-  assert.deepEqual(await stats.allTextContents(), ['—', '—', '17']);
+  assert.deepEqual(await stats.allTextContents(), ['3', '7', '17']);
   assert.deepEqual(requests, [null, '86', '70']);
   assert.equal(await page.getByText('Load more posts').count(), 0);
   assert.deepEqual(
@@ -169,7 +184,8 @@ for (const viewer of [undefined, 11]) {
     assert.equal(await page.getByRole('button', { name: 'Post actions' }).count(), 0);
     await page.getByRole('button', { name: 'Close post' }).click();
     assert.equal(await page.getByText('Profile Settings').count(), 0);
-    assert.equal(await page.getByText('About Alice').count(), 0);
+    await page.getByText('About Alice').waitFor();
+    assert.equal(await page.getByText('Private biography').count(), 0);
     assert.equal(await page.getByRole('main').getByText('private@example.test').count(), 0);
     assert.deepEqual(requests, [null]);
   });
@@ -232,6 +248,6 @@ test('UC-4 switches from another author to My profile without retaining their gr
   await page.getByRole('link', { name: 'My profile' }).click();
   await page.waitForURL(origin + '/profile/11');
   await page.getByText('No posts yet.').waitFor();
-  await page.getByRole('heading', { name: 'Alice' }).waitFor();
+  await page.getByRole('heading', { name: 'Bob' }).waitFor();
   assert.equal(await covers.count(), 0);
 });

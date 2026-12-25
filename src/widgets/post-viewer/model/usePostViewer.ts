@@ -3,13 +3,18 @@ import { formatPostTime, type Post, usePost } from '@/entities/post';
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 
-export function usePostViewer(
-  id: number,
-  authorId: string,
-  viewerId: string | undefined,
-  preview?: Post
-) {
-  const detail = usePost(id);
+export type PostViewerOptions = {
+  postId: number;
+  authorId: string;
+  viewerId?: string;
+  authorName: string;
+  avatarUrl?: string;
+  preview?: Post;
+};
+
+export function usePostViewer(options: PostViewerOptions) {
+  const { postId, authorId, viewerId, preview } = options;
+  const detail = usePost(postId);
   const [index, setIndex] = useState(0);
   const [action, setAction] = useState<'edit' | 'delete' | null>(null);
   const mismatch = Boolean(detail.data && String(detail.data.authorId) !== authorId);
@@ -21,6 +26,8 @@ export function usePostViewer(
 
   return {
     post,
+    authorName: post?.author?.username ?? options.authorName,
+    avatarUrl: post?.author ? (post.author.avatarUrl ?? undefined) : options.avatarUrl,
     owner,
     canManage,
     missing,

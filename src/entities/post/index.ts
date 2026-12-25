@@ -8,6 +8,6 @@ export {
   useDeletePostMutation,
 } from './model/queries';
 export { getPublicPosts, PostError } from './api/posts';
-export { findPublicAuthor, publicPostsKey, type PublicPost } from './model/publicPosts';
+export { publicPostsKey, type PublicPost } from './model/publicPosts';
 export { profilePostsOptions } from './model/profilePosts';
 export { parsePostId, postDetailsOptions } from './model/postDetails';

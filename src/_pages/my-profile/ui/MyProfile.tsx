@@ -1,6 +1,5 @@
 'use client';
 
-import type { PublicPost } from '@/entities/post';
 import { PhotoImage } from '@/shared/ui/PhotoCarousel';
 import { CreatePost } from '@/features/create-post';
 import { getAccessToken } from '@/features/auth';
@@ -15,23 +14,14 @@ type ProfileProps = {
   name: string;
   viewerId: string | undefined;
   checking: boolean;
-  avatarUrl?: string;
-  aboutMe?: string;
+  profile: ReturnType<typeof useProfile>['profile'];
   creating: boolean;
 };
 
-function ProfileContent({
-  id,
-  name,
-  viewerId,
-  checking,
-  avatarUrl,
-  aboutMe,
-  creating,
-}: ProfileProps) {
+function ProfileContent({ id, name, viewerId, checking, profile, creating }: ProfileProps) {
   const { postId, closePost } = usePostNavigation();
   const { sentinel, ...grid } = useProfilePosts(id, creating || postId !== undefined);
-  if (grid.missing) return <p role="alert">Profile not found.</p>;
+  const { avatarUrl, aboutMe } = profile.data ?? {};
 
   return (
     <section className={styles.profile}>
@@ -59,20 +49,32 @@ function ProfileContent({
           <dl className={styles.stats}>
             <div>
               <dt>Following</dt>
-              <dd>—</dd>
+              <dd>{profile.data?.followingCount ?? '—'}</dd>
             </div>
             <div>
               <dt>Followers</dt>
-              <dd>—</dd>
+              <dd>{profile.data?.followersCount ?? '—'}</dd>
             </div>
             <div>
               <dt>Publications</dt>
-              <dd>{grid.publicationCount ?? '—'}</dd>
+              <dd>{profile.data?.publicationsCount ?? '—'}</dd>
             </div>
           </dl>
-          <p className={aboutMe ? undefined : styles.placeholder}>
-            {aboutMe || 'No description available.'}
-          </p>
+          {profile.data && (
+            <p className={aboutMe ? undefined : styles.placeholder}>
+              {aboutMe || 'No description available.'}
+            </p>
+          )}
+          {profile.isPending && <p role="status">Loading profile…</p>}
+          {profile.isError && (
+            <Button
+              variant="text"
+              disabled={profile.isFetching}
+              onClick={() => void profile.refetch()}
+            >
+              Could not load profile. Try again
+            </Button>
+          )}
         </div>
       </header>
       {grid.isPending && !grid.offline && (
@@ -122,7 +124,7 @@ function ProfileContent({
           viewerId={viewerId}
           checking={checking}
           authorName={name}
-          avatarUrl={avatarUrl}
+          avatarUrl={avatarUrl ?? undefined}
           onClose={closePost}
         />
       )}
@@ -130,17 +132,9 @@ function ProfileContent({
   );
 }
 
-export function MyProfile({
-  userId,
-  creating = false,
-  author,
-}: {
-  userId?: string;
-  creating?: boolean;
-  author?: PublicPost['author'];
-}) {
-  const { session, checking, id, viewerId, owner, name, avatarUrl, editorSession, closeEditor } =
-    useProfile(userId, creating, author);
+export function MyProfile({ userId, creating = false }: { userId?: string; creating?: boolean }) {
+  const { session, checking, id, viewerId, owner, name, profile, editorSession, closeEditor } =
+    useProfile(userId, creating);
   if (!id && session.isError)
     return (
       <Button onClick={() => void session.refetch()}>
@@ -148,6 +142,7 @@ export function MyProfile({
       </Button>
     );
   if (!id) return <p role="status">Checking session…</p>;
+  if (profile.data === null && !creating) return <p role="alert">Profile not found.</p>;
   return (
     <>
       <ProfileContent
@@ -156,8 +151,7 @@ export function MyProfile({
         viewerId={viewerId}
         checking={checking}
         name={name}
-        avatarUrl={avatarUrl}
-        aboutMe={owner?.aboutMe}
+        profile={profile}
         creating={creating}
       />
       {creating && owner && (
