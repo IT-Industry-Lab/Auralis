@@ -1,6 +1,7 @@
 // Same local server and Playwright + Chrome setup as create-post-reopen.mjs.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { publicProfile } from './profile-fixture.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 export const origin = process.env.AURALIS_ORIGIN ?? 'http://127.0.0.1:3000';
@@ -40,6 +41,9 @@ export async function setup(t, detailAuthorId = 9, count = 1) {
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>',
       });
     }
+    if (url.pathname === '/api/v1/users/9/profile') {
+      return route.fulfill({ json: publicProfile(9, 'Author', posts.length) });
+    }
     if (url.pathname === '/api/v1/posts/user/9') {
       api.reads++;
       const cursor = url.searchParams.get('cursor');
@@ -53,7 +57,8 @@ export async function setup(t, detailAuthorId = 9, count = 1) {
     if (url.pathname === '/api/v1/posts/17') {
       if (request.method() === 'GET') {
         api.reads++;
-        return route.fulfill({ json: { ...post, authorId: detailAuthorId } });
+        const author = { id: detailAuthorId, username: 'PostAuthor', avatarUrl: null };
+        return route.fulfill({ json: { ...post, authorId: detailAuthorId, author } });
       }
       if (request.method() === 'DELETE') {
         assert.equal(request.headers().authorization, 'Bearer test-session');

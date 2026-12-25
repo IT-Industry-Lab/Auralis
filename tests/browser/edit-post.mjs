@@ -75,6 +75,7 @@ test('UC-2 sends one PUT, updates both caches, keeps the selected photo and allo
   await editor.waitFor();
   resolve();
   await viewer.getByText('Saved').waitFor();
+  await viewer.locator('header').getByText('PostAuthor').waitFor();
   await viewer.locator('[aria-label="Show photo 2"][aria-pressed="true"]').waitFor();
   assert.deepEqual(api.writes, [{ description: 'Saved' }]);
   assert.equal(api.reads, reads);

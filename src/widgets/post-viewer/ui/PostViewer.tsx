@@ -1,24 +1,18 @@
 import Image from 'next/image';
 import { BookmarkOutline } from '@/assets/icons';
-import type { Post } from '@/entities/post';
 import { getAccessToken } from '@/features/auth';
 import { DeletePost } from '@/features/delete-post';
 import { EditPost } from '@/features/edit-post';
 import { Button } from '@/shared/ui/Button';
 import { Modal } from '@/shared/ui/Modal';
 import { PhotoCarousel, PhotoImage } from '@/shared/ui/PhotoCarousel';
-import { usePostViewer } from '../model/usePostViewer';
+import { usePostViewer, type PostViewerOptions } from '../model/usePostViewer';
 import { PostActionsMenu } from './PostActionsMenu';
 import styles from './PostViewer.module.css';
 
-type Props = {
+type Props = Omit<PostViewerOptions, 'postId'> & {
   postId: number | null;
-  authorId: string;
-  preview?: Post;
-  viewerId?: string;
   checking: boolean;
-  authorName: string;
-  avatarUrl?: string;
   onClose: () => void;
 };
 
@@ -57,18 +51,10 @@ export function PostViewer(props: Props) {
   return <PostDetails {...props} postId={props.postId} />;
 }
 
-function PostDetails({
-  postId,
-  authorId,
-  preview,
-  viewerId,
-  checking,
-  authorName,
-  avatarUrl,
-  onClose,
-}: Props & { postId: number }) {
-  const view = usePostViewer(postId, authorId, viewerId, preview);
-  const { post, index, setIndex, setAction } = view;
+function PostDetails(props: Props & { postId: number }) {
+  const { checking, onClose, viewerId } = props;
+  const view = usePostViewer(props);
+  const { post, authorName, avatarUrl, index, setIndex, setAction } = view;
   if (view.missing) return <MissingPost onClose={onClose} owner={view.owner} />;
 
   if (view.action === 'edit' && post) {

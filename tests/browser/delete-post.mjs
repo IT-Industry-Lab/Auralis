@@ -50,6 +50,7 @@ test('UC-3 sends one authenticated DELETE and only removes the selected post aft
   resolve();
   await dialog.waitFor({ state: 'hidden' });
   await button('Open post by Author: Other 1').waitFor();
+  await page.locator('main dl dd').last().filter({ hasText: /^1$/ }).waitFor();
   assert.equal(await page.getByRole('dialog').count(), 0);
   assert.equal(await button('Open post by Author: Original').count(), 0);
   assert.equal(page.url(), origin + '/profile/9');
