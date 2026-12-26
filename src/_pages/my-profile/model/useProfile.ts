@@ -29,12 +29,14 @@ export function useProfile(userId: string | undefined, creating: boolean) {
   }
 
   const id = userId ?? (creating ? viewer?.id : undefined);
+  const invalidId = id !== undefined && (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id)));
   const owner = viewer && viewer.id === id ? viewer : null;
   const profile = useQuery({ ...publicProfileOptions(id ?? ''), enabled: !!id });
   return {
     session,
     checking: !hydrated || session.isPending,
     id,
+    invalidId,
     viewerId: viewer?.id,
     owner,
     profile,
