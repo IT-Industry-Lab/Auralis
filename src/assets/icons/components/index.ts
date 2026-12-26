@@ -11,3 +11,4 @@ export * from './TrendingUp';
 export * from './BookmarkOutline';
 export * from './Bookmark';
 export * from './LogOutOutline';
+export * from './Account';

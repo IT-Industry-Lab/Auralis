@@ -20,6 +20,28 @@
   overflow-wrap: anywhere;
 }
 
+.statistics {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 16px 0 0;
+}
+
+.statistics div {
+  display: flex;
+  gap: 6px;
+}
+
+.statistics dt {
+  color: var(--color-light-900);
+}
+
+.statistics dd {
+  margin: 0;
+  font-weight: 600;
+}
+
 .info h1 {
   margin-right: auto;
   font-size: var(--text-h1-size);

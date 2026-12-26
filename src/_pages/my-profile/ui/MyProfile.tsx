@@ -1,7 +1,9 @@
 import { PhotoImage } from '@/shared/ui/PhotoCarousel';
+import Link from 'next/link';
 import { CreatePost } from '@/features/create-post';
 import { getAccessToken } from '@/features/auth';
 import { Button } from '@/shared/ui/Button';
+import { ROUTES } from '@/shared/constants';
 import { useProfile } from '../model/useProfile';
 import { useProfilePosts } from '../model/useProfilePosts';
 import { PostViewer } from './PostViewer';
@@ -13,10 +15,23 @@ type ProfileProps = {
   viewerId: string | undefined;
   avatarUrl?: string;
   aboutMe?: string;
+  publicationsCount?: number;
+  followersCount?: number;
+  followingCount?: number;
   creating: boolean;
 };
 
-function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: ProfileProps) {
+function ProfileContent({
+  id,
+  name,
+  viewerId,
+  avatarUrl,
+  aboutMe,
+  publicationsCount,
+  followersCount,
+  followingCount,
+  creating,
+}: ProfileProps) {
   const { sentinel, ...grid } = useProfilePosts(id, creating);
   if (grid.missing) return <p role="alert">Profile not found.</p>;
 
@@ -33,11 +48,29 @@ function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: Pr
         <div className={styles.info}>
           <h1>{name}</h1>
           {viewerId === id && (
-            <Button variant="secondary" disabled title="Profile settings are not available yet">
-              Profile Settings
+            <Button asChild variant="secondary">
+              <Link href={ROUTES.profileSettings(id)}>Profile Settings</Link>
             </Button>
           )}
           {aboutMe && <p>{aboutMe}</p>}
+          {publicationsCount !== undefined &&
+            followersCount !== undefined &&
+            followingCount !== undefined && (
+              <dl className={styles.statistics} aria-label="Profile statistics">
+                <div>
+                  <dt>Publications</dt>
+                  <dd>{publicationsCount}</dd>
+                </div>
+                <div>
+                  <dt>Followers</dt>
+                  <dd>{followersCount}</dd>
+                </div>
+                <div>
+                  <dt>Following</dt>
+                  <dd>{followingCount}</dd>
+                </div>
+              </dl>
+            )}
         </div>
       </header>
       {grid.isPending && !grid.offline && (
@@ -92,10 +125,19 @@ function ProfileContent({ id, name, viewerId, avatarUrl, aboutMe, creating }: Pr
 }
 
 export function MyProfile({ userId, creating = false }: { userId?: string; creating?: boolean }) {
-  const { session, id, invalidId, viewerId, owner, name, editorSession, closeEditor } = useProfile(
-    userId,
-    creating
-  );
+  const {
+    session,
+    profile,
+    id,
+    invalidId,
+    viewerId,
+    owner,
+    name,
+    aboutMe,
+    avatarUrl,
+    editorSession,
+    closeEditor,
+  } = useProfile(userId, creating);
   if (invalidId) return <p role="alert">Profile not found.</p>;
   if (!id && session.isError)
     return (
@@ -104,6 +146,13 @@ export function MyProfile({ userId, creating = false }: { userId?: string; creat
       </Button>
     );
   if (!id) return <p role="status">Checking session…</p>;
+  if (userId && profile.isError && !creating) {
+    if ('status' in profile.error && profile.error.status === 404)
+      return <p role="alert">Profile not found.</p>;
+    return (
+      <Button onClick={() => void profile.refetch()}>Could not load profile. Try again</Button>
+    );
+  }
   return (
     <>
       <ProfileContent
@@ -111,8 +160,11 @@ export function MyProfile({ userId, creating = false }: { userId?: string; creat
         id={id}
         viewerId={viewerId}
         name={name}
-        avatarUrl={owner?.avatarUrl}
-        aboutMe={owner?.aboutMe}
+        avatarUrl={avatarUrl}
+        aboutMe={aboutMe}
+        publicationsCount={profile.data?.publicationsCount}
+        followersCount={profile.data?.followersCount}
+        followingCount={profile.data?.followingCount}
         creating={creating}
       />
       {creating && owner && (

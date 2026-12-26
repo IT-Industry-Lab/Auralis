@@ -48,10 +48,6 @@ export function DateField({
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (disabled || readOnly) setOpen(false);
-  }, [disabled, readOnly]);
-
-  useEffect(() => {
     const field = rootRef.current?.querySelector('input');
     const form = field?.form;
     if (!form) return;
@@ -73,7 +69,10 @@ export function DateField({
   }, [input.resetDraft]);
 
   return (
-    <Popover.Root open={open && !disabled && !readOnly} onOpenChange={setOpen}>
+    <Popover.Root
+      open={open && !disabled}
+      onOpenChange={(nextOpen) => setOpen(nextOpen && !disabled)}
+    >
       <div
         ref={rootRef}
         className={[styles.root, className].filter(Boolean).join(' ')}
@@ -109,7 +108,7 @@ export function DateField({
               autoComplete={props.autoComplete ?? 'off'}
               className={styles.input}
               aria-haspopup="dialog"
-              aria-expanded={open && !disabled && !readOnly}
+              aria-expanded={open && !disabled}
               aria-controls={open ? popupId : undefined}
               aria-invalid={hasError ? true : ariaInvalid}
               aria-describedby={
@@ -133,7 +132,7 @@ export function DateField({
               <button
                 type="button"
                 className={styles.trigger}
-                disabled={disabled || readOnly}
+                disabled={disabled}
                 aria-label={labels?.openCalendar ?? 'Choose date'}
                 aria-controls={popupId}
               >

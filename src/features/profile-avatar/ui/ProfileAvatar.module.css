@@ -1,0 +1,222 @@
+.avatar {
+  position: relative;
+  display: grid;
+  width: 192px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-dark-500);
+  color: var(--color-light-100);
+}
+
+.avatar > img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar > svg {
+  width: 48px;
+  height: 48px;
+}
+
+.remove-photo {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 1;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-light-100);
+  background: var(--color-danger-500);
+  box-shadow: 0 0 0 4px var(--color-dark-700);
+  cursor: pointer;
+}
+
+.file-input {
+  display: none;
+}
+
+.upload-dialog {
+  width: min(492px, 90vw);
+  min-height: min(564px, 94dvh);
+}
+
+.delete-dialog {
+  width: min(378px, 90vw);
+}
+
+.header {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--color-dark-100);
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.header button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  color: var(--color-light-100);
+  background: transparent;
+  cursor: pointer;
+}
+
+.header button:focus-visible,
+.remove-photo:focus-visible {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: 2px;
+}
+
+.upload-content {
+  display: flex;
+  min-height: 512px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 24px;
+  padding: 24px 24px 36px;
+}
+
+.upload-content:not(:has(.error)):not(.has-photo) {
+  justify-content: center;
+  gap: 60px;
+}
+
+.upload-content:has(.error) .empty-photo {
+  margin-bottom: 36px; /* 24px (gap) + 36px = 60px до кнопки */
+}
+.upload-content > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 219px; /* 171px текст + 24px слева + 24px справа = 219px */
+  min-height: 36px; /* 24px строка + 6px сверху + 6px снизу = 36px */
+  padding: 6px 24px;
+  border-radius: 2px;
+  font-family: var(--font-inter, 'Inter', sans-serif);
+  font-size: 16px;
+  font-weight: 600; /* Semi Bold (H3) */
+  line-height: 24px;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.crop-area :global(.reactEasyCrop_CropArea) {
+  border: none;
+  box-shadow: 0 0 0 9999em rgba(23, 23, 23, 0.65);
+}
+
+.empty-photo,
+.crop-area {
+  position: relative;
+  width: min(316px, 72vw);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--color-dark-500);
+}
+
+.empty-photo {
+  display: grid;
+  width: min(220px, 65vw);
+  place-items: center;
+}
+
+.empty-photo svg {
+  width: 32px;
+  height: 32px;
+}
+
+.has-photo {
+  justify-content: space-between;
+  align-items: stretch;
+  padding: 28px 36px 36px;
+}
+
+.has-photo .crop-area {
+  align-self: center;
+}
+
+.zoom-control {
+  display: flex;
+  width: min(316px, 72vw);
+  align-items: center;
+  align-self: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.zoom-control input {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--color-accent-500);
+}
+
+.has-photo > button {
+  align-self: flex-end;
+  min-width: auto;
+}
+
+.crop-area > div:first-child {
+  border-radius: 0;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 24px 5px;
+  border: 1px solid var(--color-danger-500);
+  background: var(--color-danger-900);
+  color: var(--color-light-100);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 24px;
+  text-align: center;
+  white-space: pre-line;
+  box-sizing: border-box;
+}
+
+.delete-content {
+  padding: 20px;
+}
+
+.delete-content p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.actions button {
+  min-width: 72px;
+}
+
+@media (width <= 700px) {
+  .avatar {
+    width: 96px;
+  }
+}

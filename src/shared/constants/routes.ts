@@ -4,6 +4,7 @@ export const ROUTES = {
   create: '/create',
   profile: '/profile',
   profileById: (id: string) => `/profile/${encodeURIComponent(id)}`,
+  profileSettings: (id: string) => `/profile/${encodeURIComponent(id)}/settings`,
   messenger: '/messenger',
   search: '/search',
   statistics: '/statistics',
