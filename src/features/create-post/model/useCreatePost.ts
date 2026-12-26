@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidatePublicProfile } from '@/entities/user';
 import { PostError, usePublishPost } from '@/entities/post';
 import { preparePhoto, renderPhoto } from '../lib/images';
 import { invalidPhoto, validatePhotos, type Photo, type Step } from './photo';
@@ -15,6 +17,7 @@ export function useCreatePost(
   const [previews, setPreviews] = useState<Blob[]>([]);
   const [error, setError] = useState('');
   const [confirmClose, setConfirmClose] = useState(false);
+  const client = useQueryClient();
   const { mutateAsync, reset, isPending } = usePublishPost(authorId, getAccessToken);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -108,6 +111,7 @@ export function useCreatePost(
       }
       try {
         await mutateAsync({ photos: exported, description });
+        void invalidatePublicProfile(client, authorId);
       } catch (error) {
         if (!mounted.current) return;
         if (error instanceof PostError && error.status === 401) {

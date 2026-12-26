@@ -13,9 +13,10 @@ font limitations are outside this change.
 
 ## Configuration
 
-Set `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` in the root `.env.local` to a public reCAPTCHA **v3** Site Key.
-Restart the dev server after changing configuration. For production, provide this variable during
-`next build`: Next.js embeds public variables in the browser bundle.
+Set `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` in the root `.env.local` to override the temporary public
+reCAPTCHA **v3** site key. An absent, empty or whitespace-only value uses the fallback in
+`config/recaptcha.ts`. Restart the dev server after changing configuration. Next.js embeds the
+public key in the browser bundle during `next build`.
 
 The backend must use the matching Secret Key and allow action `password_reset`. Secret Keys belong
 only to the backend. Use a separate development key whose allowed domains include `localhost`.
@@ -43,8 +44,8 @@ and prevents a pending token from being sent.
 `reCAPTCHA verification failed`, and HTTP 403 produce a verification error. HTTP 429 or
 `rate_limited` produce a rate-limit message. A valid exposed `Retry-After` header starts a local
 cooldown, retained when the email is edited; the server remains responsible for enforcement.
-Other failures use fixed messages, never raw backend details. Missing configuration disables
-submission with a generic unavailable message. Google failures fail closed and allow a manual retry.
+Other failures use fixed messages, never raw backend details. Google failures block submission
+and allow a manual retry.
 
 OpenAPI currently omits error schemas. A negative live request with an invalid token confirmed
 HTTP 400 and `reCAPTCHA verification failed`. The named codes come from SR-51/SR-52; rate limiting
@@ -69,7 +70,7 @@ The tests use the repository's existing `node:test` and TypeScript transpilation
 mocked fetch/Google APIs. No test packages are required:
 
 ```sh
-node --test src/features/auth/forgot-password/api/requestForgotPassword.test.mjs src/features/auth/forgot-password/lib/recaptcha.test.mjs
+node --test src/features/auth/forgot-password/api/requestForgotPassword.test.mjs src/features/auth/forgot-password/config/recaptcha.test.mjs src/features/auth/forgot-password/lib/recaptcha.test.mjs
 ```
 
 Browser checks should also cover email blur validation, keyboard navigation and focus, duplicate

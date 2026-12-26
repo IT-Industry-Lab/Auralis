@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import { origin } from './post-viewer.mjs';
+import { publicProfile } from './profile-fixture.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -41,12 +42,26 @@ async function open(t, { viewer, count = 17, path = '/profile/9', failOnce = fal
       return route.fulfill({
         json: {
           id: viewer,
-          name: 'Alice',
+          name: 'Private name',
           email: 'private@example.test',
-          aboutMe: 'About Alice',
+          aboutMe: 'Private biography',
           avatarUrl: origin + '/photo/avatar',
         },
       });
+    }
+    if (url.pathname === '/api/v1/users/9/profile') {
+      assert.equal(req.headers().authorization, undefined);
+      return route.fulfill({
+        json: {
+          ...publicProfile(9, 'Alice', count),
+          aboutMe: 'About Alice',
+          followingCount: 3,
+          followersCount: 7,
+        },
+      });
+    }
+    if (url.pathname === '/api/v1/users/11/profile') {
+      return route.fulfill({ json: publicProfile(11, 'Bob', 0) });
     }
     if (url.pathname.startsWith('/photo/')) {
       return route.fulfill({
@@ -100,9 +115,15 @@ test('Profile scrolls independently and keeps its position across the post dialo
   const scrollTop = await main.evaluate((el) => el.scrollTop);
   assert.ok(scrollTop > 0);
   await covers.first().click();
+  await page.waitForURL(origin + '/profile/9?postId=100');
   await page.getByRole('dialog', { name: 'My post', exact: true }).waitFor();
   assert.equal(await main.evaluate((el) => getComputedStyle(el).overflowY), 'hidden');
   await page.getByRole('button', { name: 'Close post' }).click();
+  await page.waitForURL(origin + '/profile/9');
+  await page.goForward();
+  await page.getByRole('dialog', { name: 'My post' }).waitFor();
+  await page.goBack();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
   assert.equal(await main.evaluate((el) => el.scrollTop), scrollTop);
 });
 
@@ -140,10 +161,13 @@ test('UC-4 opens the owner profile by ID, loads 8 + 8 + 1 and stops', async (t) 
   );
   await covers.nth(7).waitFor();
   assert.equal(await covers.count(), 8);
+  const stats = page.locator('main dl dd');
+  assert.deepEqual(await stats.allTextContents(), ['3', '7', '17']);
   await page.keyboard.press('End');
   await covers.nth(15).waitFor();
   await page.keyboard.press('End');
   await covers.nth(16).waitFor();
+  assert.deepEqual(await stats.allTextContents(), ['3', '7', '17']);
   assert.deepEqual(requests, [null, '86', '70']);
   assert.equal(await page.getByText('Load more posts').count(), 0);
   assert.deepEqual(
@@ -160,7 +184,8 @@ for (const viewer of [undefined, 11]) {
     assert.equal(await page.getByRole('button', { name: 'Post actions' }).count(), 0);
     await page.getByRole('button', { name: 'Close post' }).click();
     assert.equal(await page.getByText('Profile Settings').count(), 0);
-    assert.equal(await page.getByText('About Alice').count(), 0);
+    await page.getByText('About Alice').waitFor();
+    assert.equal(await page.getByText('Private biography').count(), 0);
     assert.equal(await page.getByRole('main').getByText('private@example.test').count(), 0);
     assert.deepEqual(requests, [null]);
   });
@@ -181,6 +206,7 @@ test('UC-4 keeps previous posts on failure and retries the same cursor', async (
 test('UC-4 handles empty profiles and rejects invalid IDs before fetching', async (t) => {
   const { page, requests } = await open(t, { count: 0 });
   await page.getByText('No posts yet.').waitFor();
+  assert.equal(await page.locator('main dl dd').last().textContent(), '0');
   await page.goto(origin + '/profile/invalid');
   await page.getByText('Profile not found.').waitFor();
   assert.deepEqual(requests, [null]);
@@ -222,6 +248,6 @@ test('UC-4 switches from another author to My profile without retaining their gr
   await page.getByRole('link', { name: 'My profile' }).click();
   await page.waitForURL(origin + '/profile/11');
   await page.getByText('No posts yet.').waitFor();
-  await page.getByRole('heading', { name: 'Alice' }).waitFor();
+  await page.getByRole('heading', { name: 'Bob' }).waitFor();
   assert.equal(await covers.count(), 0);
 });

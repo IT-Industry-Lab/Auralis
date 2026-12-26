@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/shared/ui/Button';
+import { Suspense } from 'react';
+import { HomePost } from './HomePost';
 import { type HomeData, usePublicHome } from '../model/usePublicHome';
 import { PostCard } from './PostCard';
 import styles from './PublicHome.module.css';
@@ -38,6 +40,9 @@ export function PublicHome({ initialData }: { initialData: HomeData | null }) {
   return (
     <div className={styles.home}>
       <UsersCounter count={data.totalUsers} />
+      <Suspense fallback={null}>
+        <HomePost posts={data.items} />
+      </Suspense>
       {data.items.length ? (
         <section className={styles.posts} aria-label="Latest posts">
           {data.items.map((post) => (

@@ -18,7 +18,7 @@ export function PostActionsMenu({
         </svg>
       </Popover.Trigger>
       <Popover.Content align="end" className={styles.actions} aria-label="Post actions">
-        <button type="button" onClick={onEdit}>
+        <Popover.Close type="button" onClick={onEdit}>
           <svg
             width="24"
             height="24"
@@ -31,8 +31,8 @@ export function PostActionsMenu({
             <path d="M4 20h16M4 16l1-5L15 1a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L10 16H4Zm9-12 5 5" />
           </svg>
           Edit Post
-        </button>
-        <button type="button" onClick={onDelete}>
+        </Popover.Close>
+        <Popover.Close type="button" onClick={onDelete}>
           <svg
             width="24"
             height="24"
@@ -45,7 +45,7 @@ export function PostActionsMenu({
             <path d="M2 6h20M9 6V3h6v3M5 6l1 15h12l1-15" />
           </svg>
           Delete Post
-        </button>
+        </Popover.Close>
       </Popover.Content>
     </Popover.Root>
   );

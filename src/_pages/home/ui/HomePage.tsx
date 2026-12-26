@@ -1,5 +1,6 @@
+import { getCachedPublicPosts } from '@/entities/post/server';
 import { PublicHome } from './PublicHome';
 
-export function HomePage() {
-  return <PublicHome initialData={null} />;
+export async function HomePage() {
+  return <PublicHome initialData={await getCachedPublicPosts()} />;
 }

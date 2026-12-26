@@ -1,16 +1,19 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { PhotoImage } from './PhotoImage';
 import useEmblaCarousel from 'embla-carousel-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import styles from './PhotoCarousel.module.css';
 
 type Props = {
+  photoLink?: { href: string; label: string; onOpen: () => void };
   compact?: boolean;
   slides: { src: string; filter?: string }[];
   index: number;
   onSelect: (index: number) => void;
 };
-export function PhotoCarousel({ slides, index, onSelect, compact = false }: Props) {
+export function PhotoCarousel({ slides, index, onSelect, compact = false, photoLink }: Props) {
+  const start = useRef<{ x: number; y: number } | null>(null);
   const canSlide = slides.length > 1;
   const [ref, api] = useEmblaCarousel({ loop: compact });
   useEffect(() => {
@@ -38,6 +41,33 @@ export function PhotoCarousel({ slides, index, onSelect, compact = false }: Prop
         <div className={styles.track}>
           {slides.map(({ src, filter }, i) => (
             <div className={styles.slide} key={src}>
+              {photoLink && i === index && (
+                <Link
+                  className={styles['photo-link']}
+                  href={photoLink.href}
+                  aria-label={photoLink.label}
+                  aria-haspopup="dialog"
+                  draggable={false}
+                  prefetch={false}
+                  onPointerDown={(event) => {
+                    start.current = { x: event.clientX, y: event.clientY };
+                  }}
+                  onClick={(event) => {
+                    const point = start.current;
+                    if (
+                      event.detail &&
+                      point &&
+                      Math.hypot(event.clientX - point.x, event.clientY - point.y) > 6
+                    ) {
+                      event.preventDefault();
+                    }
+                  }}
+                  onNavigate={(event) => {
+                    event.preventDefault();
+                    photoLink.onOpen();
+                  }}
+                />
+              )}
               <PhotoImage
                 draggable={canSlide ? undefined : false}
                 sizes={

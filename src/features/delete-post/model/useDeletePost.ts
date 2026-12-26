@@ -1,4 +1,6 @@
 import { useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidatePublicProfile } from '@/entities/user';
 import { PostError, useDeletePostMutation, type Post } from '@/entities/post';
 import { notify } from '@/shared/lib/notifications';
 
@@ -19,6 +21,7 @@ export type DeletePostOptions = {
 };
 
 export function useDeletePost({ post, getAccessToken, onCancel, onDeleted }: DeletePostOptions) {
+  const client = useQueryClient();
   const { mutateAsync, isPending, error } = useDeletePostMutation(post, getAccessToken);
   const submitting = useRef(false);
   const denied = error instanceof PostError && (error.status === 401 || error.status === 403);
@@ -35,6 +38,7 @@ export function useDeletePost({ post, getAccessToken, onCancel, onDeleted }: Del
       submitting.current = false;
     });
     if (!result) return;
+    void invalidatePublicProfile(client, String(post.authorId));
     onDeleted();
     if (result === 'missing') {
       notify({ variant: 'error', message: 'This post is no longer available.' });

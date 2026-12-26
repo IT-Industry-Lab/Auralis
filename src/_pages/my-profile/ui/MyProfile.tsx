@@ -1,46 +1,42 @@
-import { PhotoImage } from '@/shared/ui/PhotoCarousel';
+'use client';
+
 import Link from 'next/link';
+import { PhotoImage } from '@/shared/ui/PhotoCarousel';
 import { CreatePost } from '@/features/create-post';
 import { getAccessToken } from '@/features/auth';
 import { Button } from '@/shared/ui/Button';
 import { ROUTES } from '@/shared/constants';
 import { useProfile } from '../model/useProfile';
 import { useProfilePosts } from '../model/useProfilePosts';
-import { PostViewer } from './PostViewer';
+import { openPost, PostViewer, usePostNavigation } from '@/widgets/post-viewer';
 import styles from './MyProfile.module.css';
 
 type ProfileProps = {
   id: string;
   name: string;
   viewerId: string | undefined;
-  avatarUrl?: string;
-  aboutMe?: string;
-  publicationsCount?: number;
-  followersCount?: number;
-  followingCount?: number;
+  checking: boolean;
+  profile: ReturnType<typeof useProfile>['profile'];
   creating: boolean;
 };
 
-function ProfileContent({
-  id,
-  name,
-  viewerId,
-  avatarUrl,
-  aboutMe,
-  publicationsCount,
-  followersCount,
-  followingCount,
-  creating,
-}: ProfileProps) {
-  const { sentinel, ...grid } = useProfilePosts(id, creating);
-  if (grid.missing) return <p role="alert">Profile not found.</p>;
+function ProfileContent({ id, name, viewerId, checking, profile, creating }: ProfileProps) {
+  const { postId, closePost } = usePostNavigation();
+  const { sentinel, ...grid } = useProfilePosts(id, creating || postId !== undefined);
+  const { avatarUrl, aboutMe } = profile.data ?? {};
 
   return (
     <section className={styles.profile}>
       <header className={styles.header}>
         <div className={styles.avatar}>
           {avatarUrl ? (
-            <PhotoImage key={avatarUrl} src={avatarUrl} sizes="204px" alt={name} />
+            <PhotoImage
+              key={avatarUrl}
+              src={avatarUrl}
+              sizes="204px"
+              alt={name}
+              fallback={name.slice(0, 1).toUpperCase()}
+            />
           ) : (
             <span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
           )}
@@ -52,25 +48,35 @@ function ProfileContent({
               <Link href={ROUTES.profileSettings(id)}>Profile Settings</Link>
             </Button>
           )}
-          {aboutMe && <p>{aboutMe}</p>}
-          {publicationsCount !== undefined &&
-            followersCount !== undefined &&
-            followingCount !== undefined && (
-              <dl className={styles.statistics} aria-label="Profile statistics">
-                <div>
-                  <dt>Publications</dt>
-                  <dd>{publicationsCount}</dd>
-                </div>
-                <div>
-                  <dt>Followers</dt>
-                  <dd>{followersCount}</dd>
-                </div>
-                <div>
-                  <dt>Following</dt>
-                  <dd>{followingCount}</dd>
-                </div>
-              </dl>
-            )}
+          <dl className={styles.stats}>
+            <div>
+              <dt>Following</dt>
+              <dd>{profile.data?.followingCount ?? '—'}</dd>
+            </div>
+            <div>
+              <dt>Followers</dt>
+              <dd>{profile.data?.followersCount ?? '—'}</dd>
+            </div>
+            <div>
+              <dt>Publications</dt>
+              <dd>{profile.data?.publicationsCount ?? '—'}</dd>
+            </div>
+          </dl>
+          {profile.data && (
+            <p className={aboutMe ? undefined : styles.placeholder}>
+              {aboutMe || 'No description available.'}
+            </p>
+          )}
+          {profile.isPending && <p role="status">Loading profile…</p>}
+          {profile.isError && (
+            <Button
+              variant="text"
+              disabled={profile.isFetching}
+              onClick={() => void profile.refetch()}
+            >
+              Could not load profile. Try again
+            </Button>
+          )}
         </div>
       </header>
       {grid.isPending && !grid.offline && (
@@ -87,9 +93,9 @@ function ProfileContent({
             <PhotoImage
               key={post.images[0].url}
               src={post.images[0].url}
-              alt={`Open post by ${name}: ${post.description || new Date(post.createdAt).toLocaleString()}`}
+              alt={`Open post by ${name}: ${post.description || post.createdAt.slice(0, 10)}`}
               sizes="(max-width: 600px) 50vw, 234px"
-              onOpen={() => grid.selectPost(post.id)}
+              onOpen={() => openPost(id, post.id)}
             />
           </div>
         ))}
@@ -111,13 +117,17 @@ function ProfileContent({
           )
         )}
       </div>
-      {grid.selectedPost && !creating && (
+      {postId !== undefined && !creating && (
         <PostViewer
-          key={`${viewerId}-${grid.selectedPost.id}`}
-          post={grid.selectedPost}
+          key={postId}
+          postId={postId}
+          authorId={id}
+          preview={grid.posts?.find((post) => post.id === postId)}
           viewerId={viewerId}
+          checking={checking}
           authorName={name}
-          onClose={() => grid.selectPost(null)}
+          avatarUrl={avatarUrl ?? undefined}
+          onClose={closePost}
         />
       )}
     </section>
@@ -127,14 +137,13 @@ function ProfileContent({
 export function MyProfile({ userId, creating = false }: { userId?: string; creating?: boolean }) {
   const {
     session,
-    profile,
+    checking,
     id,
     invalidId,
     viewerId,
     owner,
     name,
-    aboutMe,
-    avatarUrl,
+    profile,
     editorSession,
     closeEditor,
   } = useProfile(userId, creating);
@@ -146,25 +155,16 @@ export function MyProfile({ userId, creating = false }: { userId?: string; creat
       </Button>
     );
   if (!id) return <p role="status">Checking session…</p>;
-  if (userId && profile.isError && !creating) {
-    if ('status' in profile.error && profile.error.status === 404)
-      return <p role="alert">Profile not found.</p>;
-    return (
-      <Button onClick={() => void profile.refetch()}>Could not load profile. Try again</Button>
-    );
-  }
+  if (profile.data === null && !creating) return <p role="alert">Profile not found.</p>;
   return (
     <>
       <ProfileContent
         key={`profile-${id}`}
         id={id}
         viewerId={viewerId}
+        checking={checking}
         name={name}
-        avatarUrl={avatarUrl}
-        aboutMe={aboutMe}
-        publicationsCount={profile.data?.publicationsCount}
-        followersCount={profile.data?.followersCount}
-        followingCount={profile.data?.followingCount}
+        profile={profile}
         creating={creating}
       />
       {creating && owner && (

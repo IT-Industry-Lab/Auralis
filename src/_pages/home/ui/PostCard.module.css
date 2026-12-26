@@ -28,6 +28,12 @@
   white-space: nowrap;
 }
 
+.author a:hover,
+.author a:focus-visible {
+  color: var(--color-accent-500);
+  text-decoration: underline;
+}
+
 .avatar {
   position: relative;
   display: grid;
