@@ -1,9 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { PhotoImage } from '@/shared/ui/PhotoCarousel';
 import { CreatePost } from '@/features/create-post';
 import { getAccessToken } from '@/features/auth';
 import { Button } from '@/shared/ui/Button';
+import { ROUTES } from '@/shared/constants';
 import { useProfile } from '../model/useProfile';
 import { useProfilePosts } from '../model/useProfilePosts';
 import { openPost, PostViewer, usePostNavigation } from '@/widgets/post-viewer';
@@ -42,8 +44,8 @@ function ProfileContent({ id, name, viewerId, checking, profile, creating }: Pro
         <div className={styles.info}>
           <h1>{name}</h1>
           {viewerId === id && (
-            <Button variant="secondary" disabled title="Profile settings are not available yet">
-              Profile Settings
+            <Button asChild variant="secondary">
+              <Link href={ROUTES.profileSettings(id)}>Profile Settings</Link>
             </Button>
           )}
           <dl className={styles.stats}>
@@ -133,8 +135,19 @@ function ProfileContent({ id, name, viewerId, checking, profile, creating }: Pro
 }
 
 export function MyProfile({ userId, creating = false }: { userId?: string; creating?: boolean }) {
-  const { session, checking, id, viewerId, owner, name, profile, editorSession, closeEditor } =
-    useProfile(userId, creating);
+  const {
+    session,
+    checking,
+    id,
+    invalidId,
+    viewerId,
+    owner,
+    name,
+    profile,
+    editorSession,
+    closeEditor,
+  } = useProfile(userId, creating);
+  if (invalidId) return <p role="alert">Profile not found.</p>;
   if (!id && session.isError)
     return (
       <Button onClick={() => void session.refetch()}>

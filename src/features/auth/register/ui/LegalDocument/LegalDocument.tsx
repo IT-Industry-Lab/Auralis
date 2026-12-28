@@ -5,13 +5,20 @@ import s from './LegalDocument.module.css';
 type LegalDocumentProps = {
   title: string;
   content: string;
+  backHref?: string;
+  backLabel?: string;
 };
 
-export const LegalDocument = ({ title, content }: LegalDocumentProps) => {
+export const LegalDocument = ({
+  title,
+  content,
+  backHref = ROUTES.register,
+  backLabel = 'Back to Sign Up',
+}: LegalDocumentProps) => {
   return (
     <div className={s.wrapper}>
-      <Link href={ROUTES.register} className={s['back-link']}>
-        ← Back to Sign Up
+      <Link href={backHref} className={s['back-link']}>
+        <span aria-hidden="true">←</span> {backLabel}
       </Link>
 
       <h1 className={s.title}>{title}</h1>
